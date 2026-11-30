@@ -1,19 +1,40 @@
 'use client'
 
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+
 import { usePageHeader } from '@/app/(app)/_components/AppShell'
 
+import Appointments from './_components/dashboard/Appointments'
+import EarningGraph from './_components/dashboard/EarningsGraph'
+import LowStock from './_components/dashboard/LowStock'
+
 export default function Home() {
-   usePageHeader('Home')
+   usePageHeader('Inicio')
+   const today = new Date()
 
    return (
-      <main className='flex w-full flex-col items-center p-4 md:px-8'>
-         <h1 className="mt-8 text-2xl font-bold md:hidden">
-            Home
-         </h1>
+      <main className='flex h-min w-full flex-col gap-6 p-4 pb-8 md:px-8'>
+         <header className='mt-4 flex flex-col gap-1'>
+            <h1 className='text-2xl font-bold'>
+               Inicio
+            </h1>
 
-         <p className="mt-4">
-            IN PROGRESS
-         </p>
+            <p className='text-sm text-gray-400'>
+               Resumen de {format(today, 'EEEE d \'de\' MMMM', { locale: es })}
+            </p>
+         </header>
+
+         <div className='grid gap-4 lg:grid-cols-2'>
+            <Appointments />
+
+            <EarningGraph />
+
+            <div className='lg:col-span-2'>
+               <LowStock />
+            </div>
+         </div>
       </main>
-   );
+   )
 }
+
