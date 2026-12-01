@@ -16,6 +16,11 @@ export interface SetPasswordState {
    error?: string
 }
 
+export interface ChangePasswordState {
+   error?: string
+   success?: boolean
+}
+
 export async function login(_previousState: LoginState, formData: FormData): Promise<LoginState> {
    const email = String(formData.get('email') ?? '').trim()
    const password = String(formData.get('password') ?? '')
@@ -74,6 +79,42 @@ export async function setPassword(_previousState: SetPasswordState, formData: Fo
    }
 
    redirect('/')
+}
+
+export async function changePassword(_previousState: ChangePasswordState, formData: FormData): Promise<ChangePasswordState> {
+   const artist = await requireArtist()
+   const email = artist.email?.trim()
+   const currentPassword = String(formData.get('currentPassword') ?? '')
+   const password = String(formData.get('password') ?? '')
+   const confirmation = String(formData.get('confirmation') ?? '')
+
+   if (!email)
+      return { error: 'No se pudo obtener el email de tu cuenta.' }
+
+   if (!currentPassword)
+      return { error: 'Ingresá tu contraseña actual.' }
+
+   if (password.length < 6)
+      return { error: 'La nueva contraseña debe tener al menos 6 caracteres.' }
+
+   if (password !== confirmation)
+      return { error: 'Las contraseñas nuevas no coinciden.' }
+
+   if (password === currentPassword)
+      return { error: 'La nueva contraseña debe ser diferente a la actual.' }
+
+   const supabase = createClient(await cookies())
+   const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: currentPassword })
+
+   if (signInError)
+      return { error: 'La contraseña actual es incorrecta.' }
+
+   const { error } = await supabase.auth.updateUser({ password })
+
+   if (error)
+      return { error: 'No se pudo actualizar la contraseña. Intentá de nuevo.' }
+
+   return { success: true }
 }
 
 export async function logout(): Promise<void> {
