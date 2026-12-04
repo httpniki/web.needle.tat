@@ -3,6 +3,8 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
+import QueryProvider from './(app)/_context/QueryProvider';
+
 const geistSans = Geist({
    variable: '--font-geist-sans',
    subsets: ['latin'],
@@ -24,7 +26,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
          className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       >
          <body className="flex h-full min-h-screen flex-col font-sans text-white">
-            {children}
+            <QueryProvider>
+               {children}
+            </QueryProvider>
          </body>
       </html>
    );

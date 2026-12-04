@@ -26,12 +26,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
    if (paramsObj.new === 'true') return { title: 'Nuevo projecto - Needle.tat' }
 
    if (paramsObj.id) {
-      try {
-         const project = await getProject({ projectId: paramsObj.id })
-         return { title: `${project.projectName || 'Proyecto'} - Needle.tat` }
-      } catch {
-         return { title: 'Proyecto - Needle.tat' }
-      }
+      return await getProject({ projectId: paramsObj.id })
+         .then((res) => ({ title: res.projectName || 'Projecto - Needle.tat' }))
+         .catch(() => ({ title: 'Projecto - Needle.tat' }))
    }
 
    return { title: 'Projectos - Needle.tat' }

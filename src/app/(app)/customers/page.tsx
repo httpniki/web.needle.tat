@@ -14,6 +14,7 @@ export default function CustomerPage() {
    const projectStore = useProjects()
    const customersStore = useCustomers()
    const [query, setQuery] = useState('')
+   const [showBlacklistOnly, setShowBlacklistOnly] = useState(false)
 
    const customers = useMemo(() => {
       const customersMap: Map<number, CustomerDomain> = new Map()
@@ -35,16 +36,22 @@ export default function CustomerPage() {
                phone_number: customer.phone_number,
                email: customer.email,
                projects: customerProjects.length,
-               sessions: customerSessionsCount
+               sessions: customerSessionsCount,
+               blacklist: customer.blacklist
             }
          })
    }, [projectStore.projects])
 
    const filteredCustomers = useMemo(() => {
-      if (!query.trim()) return customers
+      const term = query.trim()
 
-      return customers.filter((customer) => matchesCustomer(customer, query))
-   }, [customers, query])
+      return customers.filter((customer) => {
+         if (showBlacklistOnly === true && customer.blacklist !== true) return false
+         if (!term) return true
+
+         return matchesCustomer(customer, term)
+      })
+   }, [customers, query, showBlacklistOnly])
 
    return (
       <main className='flex min-h-max w-full flex-col gap-4 p-4 md:px-8'>
@@ -65,11 +72,25 @@ export default function CustomerPage() {
             onChange={(event) => setQuery(event.target.value)}
          />
 
-         {filteredCustomers.length === 0 && (
+         <section className='flex flex-wrap gap-2'>
+            <FilterChip
+               active={showBlacklistOnly === false}
+               label='Todos'
+               onClick={() => setShowBlacklistOnly(false)}
+            />
+
+            <FilterChip
+               active={showBlacklistOnly === true}
+               label='Blacklist'
+               onClick={() => setShowBlacklistOnly(true)}
+            />
+         </section>
+
+         {(filteredCustomers.length === 0) &&
             <p className='text-sm text-gray-400'>
-               No se encontraron clientes.
+               {(showBlacklistOnly === true) ? 'No se encontraron clientes en la blacklist.' : 'No se encontraron clientes.'}
             </p>
-         )}
+         }
 
          <ul className='grid gap-2 md:grid-cols-[repeat(auto-fill,minmax(400px,1fr))]'>
             {filteredCustomers.map((customer) => (
@@ -81,6 +102,7 @@ export default function CustomerPage() {
                      email={customer.email}
                      projects={customer.projects}
                      sessions={customer.sessions}
+                     blacklist={customer.blacklist}
                   />
                </li>
             ))}
@@ -96,6 +118,7 @@ interface CustomerCardProps {
    email?: string
    projects: number
    sessions: number
+   blacklist: boolean
 }
 
 function CustomerCard(props: CustomerCardProps) {
@@ -113,7 +136,10 @@ function CustomerCard(props: CustomerCardProps) {
                </div>
 
                <div className='flex min-w-0 flex-col gap-0.5'>
-                  <h1 className='truncate text-base font-semibold text-white'>{props.name}</h1>
+                  <div className='flex min-w-0 items-center gap-2'>
+                     <h1 className='truncate text-base font-semibold text-white'>{props.name}</h1>
+                     {props.blacklist && <p className='rounded-md border-gray-primary bg-black-primary px-2 py-1 text-sm'>Blacklist</p>}
+                  </div>
 
                   <p className='truncate text-xs text-gray-400'>
                      {props.phone_number}
@@ -142,6 +168,25 @@ function CustomerCard(props: CustomerCardProps) {
             </div>
          </section>
       </Link>
+   )
+}
+
+interface FilterChipProps {
+   active: boolean
+   label: string
+   onClick: () => void
+}
+
+function FilterChip(props: FilterChipProps) {
+   return (
+      <button
+         type='button'
+         aria-pressed={props.active}
+         className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors ${props.active === true ? 'border-white/40 bg-gray-primary text-white' : 'border-gray-primary bg-black-secondary text-gray-400 hover:text-white'}`}
+         onClick={props.onClick}
+      >
+         {props.label}
+      </button>
    )
 }
 

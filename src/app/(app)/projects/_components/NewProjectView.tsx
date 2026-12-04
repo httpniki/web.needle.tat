@@ -1,9 +1,11 @@
 'use client'
 
+import { useMutation } from '@tanstack/react-query'
 import { addHours, setHours, setMinutes } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
+import { updateCustomer as updateCustomerAction } from '@/actions/customer-actions'
 import { createProject } from '@/actions/project-actions'
 import Button from '@/components/ui/buttons/Button'
 import Loader from '@/components/ui/Loader'
@@ -75,9 +77,28 @@ export default function NewProjectView(props: Props) {
    const router = useRouter()
    const toast = useToast()
    const { calendar } = useProjects()
-   const { addCustomer } = useCustomers()
+   const customerStore = useCustomers()
 
    const [loading, startTransition] = useTransition()
+
+   const blacklistQuery = useMutation({
+      mutationFn: async (blacklisted: boolean) => {
+         if (!customer.id) throw new Error('Customer not found')
+
+         const customerObject = customer.toObject()
+         customerObject.blacklist = blacklisted
+         
+         customerStore.addCustomer(customerObject)
+         
+         setCustomer((current) => {
+            const currentCopy = current.clone()
+            currentCopy.blacklist = blacklisted
+            return currentCopy
+         })
+
+         return await updateCustomerAction(customerObject.id, customerObject)
+      }
+   })
 
    function setSessionError(id: number, field: keyof typeof errors['sessions'][number], message: string) {
       let sessionErr = errors.sessions.find((s) => s.id === id)
@@ -137,7 +158,9 @@ export default function NewProjectView(props: Props) {
          username: customer.username,
          phone_number: customer.phone_number,
          email: customer.email,
-         tattooProjects: []
+         tattooProjects: [],
+         blacklist: customer.blacklist,
+         created_at: customer.created_at
       }))
    }
 
@@ -301,7 +324,7 @@ export default function NewProjectView(props: Props) {
 
       startTransition(async () => {
          await createProject({ customer: customer.toObject(), project: project.toObject() })
-            .then(({ customer }) => addCustomer(customer))
+            .then(({ customer }) => customerStore.addCustomer(customer))
             .catch((err) => {
                if (err.name === 'session_time_conflict') {
                   return toast.add({ title: 'Error', message: 'La hora de inicio de la sesión ya está ocupada', type: 'error' })
@@ -372,9 +395,17 @@ export default function NewProjectView(props: Props) {
                         const v = errors.customer[k]
 
                         if (!v) return null
+                        if (k !== 'name' && k !== 'username' && k !== 'phone_number' && k !== 'email') return null
 
                         return { field: k, message: v }
                      }).filter(el => el !== null)}
+                     blacklist={{
+                        value: customer.blacklist,
+                        onChange: (blacklist) => blacklistQuery.mutate(blacklist),
+                        isLoading: blacklistQuery.isPending,
+                        isSuccess: blacklistQuery.isSuccess,
+                        error: blacklistQuery.isError ? 'Error al actualizar el cliente' : undefined
+                     }}
                   />
 
                   <References

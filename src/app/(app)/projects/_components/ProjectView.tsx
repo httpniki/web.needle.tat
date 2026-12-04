@@ -1,5 +1,6 @@
 'use client'
 
+import { useMutation } from '@tanstack/react-query'
 import { addHours } from 'date-fns'
 import { useMemo, useState } from 'react'
 
@@ -51,7 +52,7 @@ export default function ProjectView(props: Props) {
 
    const toast = useToast()
    const { projects, calendar } = useProjects()
-   const { findCustomerByProjectId, setCustomers } = useCustomers()
+   const { findCustomerByProjectId, setCustomers, addCustomer } = useCustomers()
 
    const project = useMemo(() => projects.find((p) => p.id === props.id), [projects, props.id])
    const customer = project ? findCustomerByProjectId(project.id) : undefined
@@ -70,6 +71,18 @@ export default function ProjectView(props: Props) {
 
    const viewProject = draftProject ?? project
    const viewCustomer = draftCustomer ?? customer
+
+   const blacklistQuery = useMutation({
+      mutationFn: async (blacklisted: boolean) => {
+         if (!customer) throw new Error('Customer not found')
+
+         const customerObject = customer?.toObject()
+         customerObject.blacklist = blacklisted
+
+         addCustomer(customerObject)
+         return await updateCustomerAction(customerObject.id, customerObject)
+      }
+   })
 
    function setSessionError(id: number, field: keyof typeof errors['sessions'][number], message: string) {
       let sessionErr = errors.sessions.find((s) => s.id === id)
@@ -369,9 +382,18 @@ export default function ProjectView(props: Props) {
                   const v = errors.customer[k]
 
                   if (!v) return null
+                  if(k !== 'name' && k !== 'username' && k !== 'phone_number' && k !== 'email') return null
 
                   return { field: k, message: v }
                }).filter(el => el !== null)}
+
+               blacklist={{
+                  value: viewCustomer.blacklist,
+                  onChange: (blacklist) => blacklistQuery.mutate(blacklist),
+                  isLoading: blacklistQuery.isPending,
+                  isSuccess: blacklistQuery.isSuccess,
+                  error: blacklistQuery.isError ? 'Error al actualizar el cliente' : undefined
+               }}
             />
 
             <References

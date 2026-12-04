@@ -16,6 +16,7 @@ interface Props {
    placeholder?: string
    error?: boolean
    disabled?: boolean
+   className?: { container?: string }
 }
 
 export default function InputSelect(props: Props) {
@@ -80,7 +81,8 @@ export default function InputSelect(props: Props) {
       const position: React.CSSProperties = {
          position: 'fixed',
          left: rect.left,
-         width: rect.width,
+         width: 'max-content',
+         maxWidth: window.innerWidth - rect.left - 8,
          maxHeight: Math.min(240, Math.max(80, availableSpace - 8))
       }
 
@@ -167,7 +169,7 @@ export default function InputSelect(props: Props) {
    }
 
    return (
-      <div ref={containerRef} className='relative w-full'>
+      <div ref={containerRef} className='relative'>
          <button
             ref={buttonRef}
             id={props.id}
@@ -178,7 +180,10 @@ export default function InputSelect(props: Props) {
             aria-controls={listboxId}
             aria-activedescendant={isOpen && activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined}
             disabled={props.disabled}
-            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border bg-black-secondary px-3 py-2 text-left text-sm transition-colors outline-none disabled:cursor-default disabled:opacity-50 ${props.error ? 'border-red-700' : 'border-gray-primary focus:border-white/40'} ${isOpen ? 'border-white/40' : ''}`}
+            className={
+               props.className?.container ? props.className.container
+                  : `flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border bg-black-secondary px-3 py-2 text-left text-sm transition-colors outline-none disabled:cursor-default disabled:opacity-50 ${props.error ? 'border-red-700' : 'border-gray-primary focus:border-white/40'} ${isOpen ? 'border-white/40' : ''}`
+            }
             onClick={handleButtonClick}
             onKeyDown={handleKeyDown}
          >

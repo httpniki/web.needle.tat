@@ -19,14 +19,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             role: String(user.app_metadata.role ?? 'Sin rol')
          }}
       >
-         <ToastProvider>
-            <CustomersProvider customers={customers}>
-               <InventoryProvider inventory={inventory}>
-                  {children}
-               </InventoryProvider>
-            </CustomersProvider>
-         </ToastProvider>
-
+            <ToastProvider>
+               <CustomersProvider customers={customers}>
+                  <InventoryProvider inventory={inventory}>
+                     {children}
+                  </InventoryProvider>
+               </CustomersProvider>
+            </ToastProvider>
          <NewAppointmentBtn />
       </AppShell>
    )

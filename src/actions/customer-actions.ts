@@ -23,6 +23,7 @@ interface CustomerModel {
    username?: string
    phone_number: string
    created_at: string
+   blacklist: boolean
 }
 
 export async function createCustomer(body: NewCustomer): Promise<CustomerObject> {
@@ -100,7 +101,9 @@ export async function createCustomer(body: NewCustomer): Promise<CustomerObject>
       username: results.data.username,
       phone_number: results.data.phone_number,
       email: results.data.email,
-      tattooProjects: []
+      tattooProjects: [],
+      blacklist: results.data.blacklist,
+      created_at: new Date(results.data.created_at)
    }
 }
 
@@ -124,7 +127,9 @@ export async function findCustomers(q: string): Promise<CustomerObject[]> {
       username: customer.username,
       phone_number: customer.phone_number,
       email: customer.email,
-      tattooProjects: []
+      tattooProjects: [],
+      blacklist: customer.blacklist,
+      created_at: new Date(customer.created_at)
    }))
 }
 
@@ -155,7 +160,9 @@ export async function findCustomerById(id: number): Promise<CustomerObject> {
       username: result.data.username,
       phone_number: result.data.phone_number,
       email: result.data.email,
-      tattooProjects: []
+      tattooProjects: [],
+      blacklist: result.data.blacklist,
+      created_at: new Date(result.data.created_at)
    }
 }
 
@@ -179,7 +186,9 @@ export async function getCustomers(): Promise<CustomerObject[]> {
       username: customer.username,
       phone_number: customer.phone_number,
       email: customer.email,
-      tattooProjects: await getProjectsByCustomerId(customer.id)
+      tattooProjects: await getProjectsByCustomerId(customer.id),
+      blacklist: customer.blacklist,
+      created_at: new Date(customer.created_at)
    })))
 }
 
@@ -198,7 +207,7 @@ export async function updateCustomer(id: number, body: CustomerObject): Promise<
    if (filters.length > 0) {
       const result = await db
          .from('customers')
-         .select('id, name, username, phone_number, email')
+         .select('id, name, username, phone_number, email, blacklist')
          .neq('id', id)
          .or(filters.join(','))
 
@@ -243,7 +252,8 @@ export async function updateCustomer(id: number, body: CustomerObject): Promise<
          name: body.name,
          username: body.username,
          phone_number: body.phone_number,
-         email: body.email
+         email: body.email,
+         blacklist: body.blacklist
       })
       .eq('id', id)
       .select<string, CustomerModel>('*')
@@ -266,6 +276,8 @@ export async function updateCustomer(id: number, body: CustomerObject): Promise<
       username: results.data[0].username,
       phone_number: results.data[0].phone_number,
       email: results.data[0].email,
-      tattooProjects: []
+      tattooProjects: [],
+      blacklist: results.data[0].blacklist,
+      created_at: new Date(results.data[0].created_at)
    }
 }

@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS customers (
    username VARCHAR(100) UNIQUE,
    phone_number VARCHAR(50) UNIQUE,
    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+   blacklist BOOLEAN NOT NULL DEFAULT TRUE,
 
    CONSTRAINT chk_customer_name_not_empty CHECK (length(trim(name)) > 0)
 );
