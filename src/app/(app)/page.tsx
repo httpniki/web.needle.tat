@@ -6,8 +6,9 @@ import { es } from 'date-fns/locale'
 import { usePageHeader } from '@/app/(app)/_components/AppShell'
 
 import Appointments from './_components/dashboard/Appointments'
-import EarningGraph from './_components/dashboard/EarningsGraph'
+import EarningGraph from './_components/dashboard/EarningGraph'
 import LowStock from './_components/dashboard/LowStock'
+import SessionStats from './_components/dashboard/SessionStats'
 
 export default function Home() {
    usePageHeader('Inicio')
@@ -29,6 +30,8 @@ export default function Home() {
             <Appointments />
 
             <EarningGraph />
+
+            <SessionStats />
 
             <div className='lg:col-span-2'>
                <LowStock />

@@ -113,7 +113,7 @@ export default function Appointments() {
                   <Button
                      variant='outline'
                      className='mt-3 w-full'
-                     onClick={() => setShowAll(true)}
+                     onClick={() => setShowAll((prev) => !prev)}
                      aria-expanded={showAll}
                   >
                      {showAll ? 'Ver menos' : 'Ver más'}

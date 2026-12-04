@@ -99,23 +99,30 @@ export default function EarningGraph() {
 
    return (
       <section aria-label='Gráfico de ganancias' className='flex flex-col gap-4 rounded-md bg-black-secondary p-6'>
-         <div className='flex flex-col gap-6'>
+         <div className='flex flex-col gap-1'>
+            <h2 className='text-lg font-bold'>
+               Ganancias mensuales
+            </h2>
+
+            <p className='text-sm text-gray-400'>
+               {
+                  stats.earnings.length === 0
+                     ? 'Todavía no hay ganancias registradas en los últimos 6 meses.'
+                     : `Se registraron $${formatPrice(stats.earnings.reduce((acc, act) => acc + act.amount, 0))} en los últimos 6 meses.`
+               }
+            </p>
+
             {chartEarnings.map((earnings) =>
-               <EarningsChart key={earnings.currency} months={months} earnings={earnings} />
+               <EarningChart key={earnings.currency} months={months} earnings={earnings} />
             )}
          </div>
-
-         {stats.earnings.length === 0 &&
-            <p className='text-sm text-gray-400'>Todavía no hay ganancias registradas en los últimos 6 meses.</p>
-         }
       </section>
-
    )
 }
 
-function EarningsChart({ months, earnings }: { months: Date[]; earnings: Earnings }) {
+function EarningChart({ months, earnings }: { months: Date[]; earnings: Earnings }) {
    const width = 640
-   const height = 240
+   const height = 310
    const padding = { top: 32, right: 16, bottom: 36, left: 32 }
    const plotWidth = width - padding.left - padding.right
    const plotHeight = height - padding.top - padding.bottom
@@ -188,7 +195,7 @@ function EarningsChart({ months, earnings }: { months: Date[]; earnings: Earning
                            x={x + barWidth / 2}
                            y={y - 6}
                            textAnchor='middle'
-                           className='fill-gray-200 font-mono text-[10px]'
+                           className='fill-gray-200 font-mono text-sm'
                         >
                            {formatPrice(amount)}
                         </text>
@@ -198,14 +205,13 @@ function EarningsChart({ months, earnings }: { months: Date[]; earnings: Earning
                         x={x + barWidth / 2}
                         y={height - 14}
                         textAnchor='middle'
-                        className='fill-gray-400 font-mono text-[10px] capitalize'
+                        className='fill-gray-400 font-mono text-sm capitalize'
                      >
                         {format(month, 'MMM yy', { locale: es })}
                      </text>
                   </g>
                )
             })}
-
          </svg>
       </div>
    )

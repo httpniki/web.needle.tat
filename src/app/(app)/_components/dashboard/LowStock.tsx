@@ -66,7 +66,7 @@ export default function LowStock() {
                   <Button
                      variant='outline'
                      className='mt-3 w-full'
-                     onClick={() => setShowAllLowStock(true)}
+                     onClick={() => setShowAllLowStock((prev) => !prev)}
                      aria-expanded={showAllLowStock}
                   >
                      {showAllLowStock ? 'Ver menos' : 'Ver más'}
@@ -75,7 +75,6 @@ export default function LowStock() {
             </>
          }
       </section>
-
    )
 }
 
