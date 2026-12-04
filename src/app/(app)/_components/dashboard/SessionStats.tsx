@@ -60,7 +60,7 @@ export default function SessionStats() {
    }, [customers, projects, range])
 
    return (
-      <section className='flex flex-col gap-4 rounded-md p-6 lg:col-span-2'>
+      <section className='flex flex-col gap-4 lg:col-span-2'>
          <header className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
             <div className='flex min-w-0 flex-col gap-1'>
                <h2 className='text-lg font-bold'>
@@ -115,7 +115,7 @@ interface StatCardProps {
 
 function StatCard(props: StatCardProps) {
    return (
-      <div className='flex flex-col gap-1 rounded-md border border-gray-primary/60 bg-black-secondary  p-4'>
+      <div className='flex flex-col gap-1 rounded-md border border-gray-primary/60 bg-black-secondary p-3'>
          <span className='text-xs text-gray-400'>
             {props.label}
          </span>

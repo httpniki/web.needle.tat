@@ -23,7 +23,7 @@ export default function LowStock() {
    const visibleLowStockProducts = showAllLowStock ? lowStockProducts : lowStockProducts.slice(0, VISIBLE_LIMIT)
 
    return (
-      <section className='flex flex-col gap-3 rounded-md bg-black-secondary p-6'>
+      <section>
          <header className='flex items-start justify-between gap-3'>
             <div className='flex min-w-0 flex-col gap-1'>
                <h2 className='text-lg font-bold'>
@@ -43,46 +43,38 @@ export default function LowStock() {
             </Link>
          </header>
 
-         {lowStockProducts.length === 0
-            ? <EmptyState message='Todos los productos tienen stock suficiente.' />
-            :
-            <>
-               <ul className='flex flex-col divide-y divide-gray-primary'>
-                  {visibleLowStockProducts.map((product: Product) => (
-                     <li key={product.id} className='flex items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0'>
-                        <span className='flex min-w-0 flex-col gap-1'>
-                           <span className='truncate font-medium'>{product.name}</span>
-                           <span className='truncate text-xs text-gray-400'>
-                              {[product.brand, product.type.value].filter(Boolean).join(' · ') || 'Sin marca'}
-                           </span>
-                        </span>
+         <ul className='mt-3 flex flex-col divide-y divide-gray-primary rounded-md bg-black-secondary p-4'>
+            {lowStockProducts.length === 0 &&
+               <p className='py-6 text-center text-sm text-gray-400'>
+                  No hay productos con bajo stock.
+               </p>
+            }
 
-                        <StockBadge stock={product.stock} />
-                     </li>
-                  ))}
-               </ul>
+            {visibleLowStockProducts.map((product: Product) => (
+               <li key={product.id} className='flex items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0'>
+                  <span className='flex min-w-0 flex-col gap-1'>
+                     <span className='truncate font-medium'>{product.name}</span>
+                     <span className='truncate text-xs text-gray-400'>
+                        {[product.brand, product.type.value].filter(Boolean).join(' · ') || 'Sin marca'}
+                     </span>
+                  </span>
 
-               {lowStockProducts.length > VISIBLE_LIMIT &&
-                  <Button
-                     variant='outline'
-                     className='mt-3 w-full'
-                     onClick={() => setShowAllLowStock((prev) => !prev)}
-                     aria-expanded={showAllLowStock}
-                  >
-                     {showAllLowStock ? 'Ver menos' : 'Ver más'}
-                  </Button>
-               }
-            </>
+                  <StockBadge stock={product.stock} />
+               </li>
+            ))}
+         </ul>
+
+         {lowStockProducts.length > VISIBLE_LIMIT &&
+            <Button
+               variant='outline'
+               className='mt-3 w-full'
+               onClick={() => setShowAllLowStock((prev) => !prev)}
+               aria-expanded={showAllLowStock}
+            >
+               {showAllLowStock ? 'Ver menos' : 'Ver más'}
+            </Button>
          }
       </section>
-   )
-}
-
-function EmptyState({ message }: { message: string }) {
-   return (
-      <p className='py-6 text-center text-sm text-gray-400'>
-         {message}
-      </p>
    )
 }
 

@@ -98,8 +98,8 @@ export default function EarningGraph() {
       : [{ currency: Currency.ARS, amount: 0, sessions: 0, monthlyAmounts: months.map(() => 0) }]
 
    return (
-      <section aria-label='Gráfico de ganancias' className='flex flex-col gap-4 rounded-md bg-black-secondary p-6'>
-         <div className='flex flex-col gap-1'>
+      <section>
+         <div>
             <h2 className='text-lg font-bold'>
                Ganancias mensuales
             </h2>
@@ -112,9 +112,11 @@ export default function EarningGraph() {
                }
             </p>
 
-            {chartEarnings.map((earnings) =>
-               <EarningChart key={earnings.currency} months={months} earnings={earnings} />
-            )}
+            <div className='mt-3 rounded-md bg-black-secondary py-3'>
+               {chartEarnings.map((earnings) =>
+                  <EarningChart key={earnings.currency} months={months} earnings={earnings} />
+               )}
+            </div>
          </div>
       </section>
    )

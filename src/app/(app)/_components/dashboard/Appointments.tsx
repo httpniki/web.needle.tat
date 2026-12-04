@@ -54,9 +54,9 @@ export default function Appointments() {
    const visibleTodaySessions = showAll ? todaySessions : todaySessions.slice(0, VISIBLE_LIMIT)
 
    return (
-      <section className='flex flex-col gap-3 rounded-md bg-black-secondary p-6'>
+      <section className='flex flex-col'>
          <header className='flex items-start justify-between gap-3'>
-            <div className='flex min-w-0 flex-col gap-1'>
+            <div className='min-w-0'>
                <h2 className='text-lg font-bold'>
                   Turnos de hoy
                </h2>
@@ -74,53 +74,51 @@ export default function Appointments() {
             </Link>
          </header>
 
-         {(todaySessions.length === 0)
-            ? <p className='py-6 text-center text-sm text-gray-400'>
-               No hay turnos para hoy.
-            </p>
-            :
-            <>
-               <ul className='flex flex-col divide-y divide-gray-primary'>
-                  {visibleTodaySessions.map(({ session, customer, projectId }) =>
-                     <li key={session.id} className='py-2 first:pt-0 last:pb-0'>
-                        <Link
-                           href={`/projects?id=${projectId}`}
-                           className='flex items-center justify-between gap-3 text-sm transition-colors hover:text-gray-300'
-                        >
-                           <span className='flex min-w-0 flex-col gap-1'>
-                              <span className='truncate font-medium'>
-                                 {customer?.name ?? 'Cliente sin nombre'}
-                              </span>
+         <ul className='mt-3 flex h-full flex-col divide-y rounded-md bg-black-secondary p-3'>
+            {(todaySessions.length === 0) &&
+               <li className='py-6 text-center text-sm text-gray-400'>
+                  No hay turnos para hoy.
+               </li>
+            }
 
-                              <span className='flex items-center gap-2 text-xs text-gray-400'>
-                                 <span className='font-mono'>
-                                    {format(session.starts_at, 'HH:mm')} - {format(session.ends_at, 'HH:mm')}
-                                 </span>
-
-                                 <StatusBadge status={session.status} />
-                              </span>
-                           </span>
-
-                           <span className='shrink-0 font-mono text-sm'>
-                              $ {formatPrice(session.price - session.booking_fee)}
-                           </span>
-                        </Link>
-                     </li>
-                  )}
-               </ul>
-
-               {todaySessions.length > VISIBLE_LIMIT && (
-                  <Button
-                     variant='outline'
-                     className='mt-3 w-full'
-                     onClick={() => setShowAll((prev) => !prev)}
-                     aria-expanded={showAll}
+            {visibleTodaySessions.map(({ session, customer, projectId }) =>
+               <li key={session.id} className='py-2 first:pt-0 last:pb-0'>
+                  <Link
+                     href={`/projects?id=${projectId}`}
+                     className='flex items-center justify-between gap-3 text-sm transition-colors hover:text-gray-300'
                   >
-                     {showAll ? 'Ver menos' : 'Ver más'}
-                  </Button>
-               )}
-            </>
-         }
+                     <span className='flex min-w-0 flex-col gap-1'>
+                        <span className='truncate font-medium'>
+                           {customer?.name ?? 'Cliente sin nombre'}
+                        </span>
+
+                        <span className='flex items-center gap-2 text-xs text-gray-400'>
+                           <span className='font-mono'>
+                              {format(session.starts_at, 'HH:mm')} - {format(session.ends_at, 'HH:mm')}
+                           </span>
+
+                           <StatusBadge status={session.status} />
+                        </span>
+                     </span>
+
+                     <span className='shrink-0 font-mono text-sm'>
+                        $ {formatPrice(session.price - session.booking_fee)}
+                     </span>
+                  </Link>
+               </li>
+            )}
+         </ul>
+
+         {todaySessions.length > VISIBLE_LIMIT && (
+            <Button
+               variant='outline'
+               className='mt-3 w-full'
+               onClick={() => setShowAll((prev) => !prev)}
+               aria-expanded={showAll}
+            >
+               {showAll ? 'Ver menos' : 'Ver más'}
+            </Button>
+         )}
       </section>
    )
 }

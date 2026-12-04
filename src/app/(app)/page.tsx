@@ -15,8 +15,8 @@ export default function Home() {
    const today = new Date()
 
    return (
-      <main className='flex h-min w-full flex-col gap-6 p-4 pb-8 md:px-8'>
-         <header className='mt-4 flex flex-col gap-1'>
+      <main className='flex h-min w-full flex-col gap-4 p-4 pb-8 md:px-8'>
+         <header className='flex flex-col gap-1'>
             <h1 className='text-2xl font-bold'>
                Inicio
             </h1>
@@ -26,7 +26,7 @@ export default function Home() {
             </p>
          </header>
 
-         <div className='grid gap-4 lg:grid-cols-2'>
+         <div className='grid gap-6 p-2 lg:grid-cols-2'>
             <Appointments />
 
             <EarningGraph />
