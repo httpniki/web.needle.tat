@@ -7,6 +7,7 @@ import { getCurrentArtist } from '@/lib/auth'
 import NewProjectView from './_components/NewProjectView'
 import ProjectsView from './_components/ProjectsView'
 import ProjectView from './_components/ProjectView'
+import { CreateProjectProvider } from './_context/CreateProjectContext'
 
 interface SearchParams {
    new?: 'true' | 'false'
@@ -43,13 +44,17 @@ export default async function ProjectsPage(props: Props) {
 
       return (
          <PageWrapper>
-            <NewProjectView
-               artists={artists}
-               canAssignArtist={canAssignArtist}
+            <CreateProjectProvider
+               artist_id={artists[0]?.id ?? ''}
                starts_date={paramsObj.starts_date ? new Date(paramsObj.starts_date) : undefined}
                ends_date={paramsObj.ends_date ? new Date(paramsObj.ends_date) : undefined}
-            />
-         </PageWrapper>
+            >
+               <NewProjectView
+                  artists={artists}
+                  canAssignArtist={canAssignArtist}
+               />
+            </CreateProjectProvider>
+         </PageWrapper >
       )
    }
 
@@ -60,10 +65,10 @@ export default async function ProjectsPage(props: Props) {
       return (
          <PageWrapper>
             <ProjectView
+               view={(paramsObj.update === 'true') ? 'Form' : 'Summary'}
                id={Number(paramsObj.id)}
                artists={artists}
                canAssignArtist={canAssignArtist}
-               view={(paramsObj.update === 'true') ? 'Form' : 'Summary'}
             />
          </PageWrapper>
       )

@@ -186,7 +186,27 @@ export class TattooCalendar extends Calendar<TattooSession[]> {
       return []
    }
 
-   public isSlotOccupied(date: Date, excludeSessionId?: number): boolean {
+   public isSlotOccupied(date: Date, ends_at?: Date, excludeSessionId?: number): boolean
+   public isSlotOccupied(date: Date, excludeSessionId?: number, ends_at?: Date): boolean
+   public isSlotOccupied(date: Date, first?: Date | number, second?: Date | number): boolean {
+      const ends_at = first instanceof Date ? first : second instanceof Date ? second : undefined
+      const excludeSessionId = typeof first === 'number' ? first : typeof second === 'number' ? second : undefined
+      const rangeEnd = ends_at ?? addHours(date, 1)
+
+      if (rangeEnd.getTime() <= date.getTime()) return false
+
+      let slot = new Date(date)
+
+      while (slot.getTime() < rangeEnd.getTime()) {
+         if (this.isSlotOccupiedBySession(slot, excludeSessionId)) return true
+
+         slot = addHours(slot, 1)
+      }
+
+      return false
+   }
+
+   private isSlotOccupiedBySession(date: Date, excludeSessionId?: number): boolean {
       let daySessions: TattooSession[] = []
 
       try {

@@ -13,7 +13,9 @@ export default function Sessions(props: Props) {
 
       const session = new TattooSession()
       session.id = Math.floor(Math.random() * 10000)
+
       if (props.defaultArtistId) session.artist_id = props.defaultArtistId
+
       props.onAddSession(session.toObject())
    }
 

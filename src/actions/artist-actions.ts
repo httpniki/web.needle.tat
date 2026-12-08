@@ -25,6 +25,7 @@ export async function getArtists(): Promise<ArtistObject[]> {
 export async function getArtistOptions(): Promise<ArtistOption[]> {
    const currentArtist = await requireArtist()
    const currentRole = isArtistRole(currentArtist.app_metadata.role) ? currentArtist.app_metadata.role : 'artist'
+
    const currentOption: ArtistOption = {
       id: currentArtist.id,
       email: currentArtist.email ?? '',
