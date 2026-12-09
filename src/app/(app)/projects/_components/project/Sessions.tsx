@@ -9,7 +9,7 @@ interface Props {
 
 export default function Sessions(props: Props) {
    function createSession() {
-      if(!props.onAddSession) return
+      if (!props.onAddSession) return
 
       const session = new TattooSession()
       session.id = Math.floor(Math.random() * 10000)
@@ -26,7 +26,7 @@ export default function Sessions(props: Props) {
 
             {props.enableEdit &&
                <button
-                  className='mt-1.5 w-full min-w-0 flex-1 basis-full rounded-sm border border-gray-primary p-6 text-sm text-nowrap hover:opacity-80 enabled:cursor-pointer disabled:opacity-25 sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]'
+                  className='mt-1.5 w-full min-w-0 flex-1 basis-full rounded-md border border-gray-primary p-6 text-sm text-nowrap hover:opacity-80 enabled:cursor-pointer disabled:opacity-25 sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]'
                   onClick={createSession}
                >
                   Agregar sesión

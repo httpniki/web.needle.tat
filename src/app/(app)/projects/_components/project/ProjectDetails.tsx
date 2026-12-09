@@ -11,7 +11,7 @@ export default function ProjectDetails(props: Props) {
    const renderInput = props.defaultView === 'Input'
 
    return (
-      <section className='flex w-full flex-col gap-2 rounded-sm border border-gray-primary p-6'>
+      <section className='flex w-full flex-col gap-2 rounded-md border border-gray-primary p-6'>
          <h6 className='font-bold'>Detalles del proyecto</h6>
 
          <div className='flex flex-col gap-1 text-sm'>

@@ -78,7 +78,7 @@ export default function Session(props: Props) {
    }
 
    return (
-      <li id={`session-${props.session.id}`} className='flex-1 basis-full rounded-sm border border-gray-primary p-6 sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]'>
+      <li id={`session-${props.session.id}`} className='flex-1 basis-full rounded-md border border-gray-primary p-6 sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]'>
          <div>
             <div className='flex items-center gap-2'>
                <header className="mb-2 flex w-full items-center justify-between">

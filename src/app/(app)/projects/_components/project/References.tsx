@@ -1,7 +1,8 @@
 import { ChangeEvent, DragEvent, useRef, useState } from 'react'
 
-import RenderModal from '@/components/RenderModal'
 import TattooReference, { TattooReferenceObject } from '@/domain/TattooReference'
+
+import ReferencePreview from './references/ReferencePreview'
 
 interface Props {
    references: TattooReferenceObject[]
@@ -86,15 +87,31 @@ export default function References(props: Props) {
 
    return (
       <section
-         className={`flex-1 rounded-sm border p-6 xl:max-w-2/4 ${isDragging ? 'border-white' : 'border-gray-primary'}`}
+         className={`flex flex-1 flex-col rounded-md border p-6 xl:max-w-2/4 ${isDragging ? 'border-white' : 'border-gray-primary'}`}
          onDragEnter={handleDragEnter}
          onDragOver={handleDragOver}
          onDragLeave={handleDragLeave}
          onDrop={handleDrop}
       >
-         {(preview) && <ReferencePreview url={preview} />}
+         {(preview) && (
+            <ReferencePreview
+               url={preview}
+               references={props.references}
+               currentIndex={props.references.findIndex((ref) => ref.url === preview)}
+               onPrev={() => {
+                  const currentIndex = props.references.findIndex((ref) => ref.url === preview)
+                  const prevIndex = currentIndex === 0 ? props.references.length - 1 : currentIndex - 1
+                  setPreview(props.references[prevIndex]?.url ?? null)
+               }}
+               onNext={() => {
+                  const currentIndex = props.references.findIndex((ref) => ref.url === preview)
+                  const nextIndex = currentIndex === props.references.length - 1 ? 0 : currentIndex + 1
+                  setPreview(props.references[nextIndex]?.url ?? null)
+               }}
+            />
+         )}
 
-         <div className='h-full'>
+         <div className='flex flex-1 flex-col'>
             <div className='mt-1 flex items-center justify-end'>
                {props.references.length > 0 && props.errors &&
                   <div className='flex gap-2'>
@@ -103,9 +120,9 @@ export default function References(props: Props) {
                }
             </div>
 
-            <ul className='flex h-full min-w-0 flex-col items-start gap-2'>
+            <ul className='flex w-full min-w-0 flex-1 flex-col items-start gap-2'>
                {props.references.length === 0 && props.enableEdit &&
-                  <label className='flex size-full max-h-54 cursor-pointer items-center justify-center overflow-hidden border border-gray-primary bg-black-primary p-4 text-nowrap hover:opacity-80'>
+                  <label className='flex size-full cursor-pointer items-center justify-center overflow-hidden border border-gray-primary bg-black-primary p-4 text-nowrap hover:opacity-80'>
                      <input
                         ref={refInputFile}
                         className="hidden"
@@ -198,42 +215,5 @@ export default function References(props: Props) {
             </ul>
          </div>
       </section>
-   )
-}
-
-interface ReferencePreviewProps {
-   url: string
-}
-
-function ReferencePreview(props: ReferencePreviewProps) {
-   const [showPreview, setShowPreview] = useState(false)
-
-   return (
-      <div className='h-86 w-full overflow-hidden'>
-         <button
-            className="size-full cursor-pointer"
-            onClick={() => setShowPreview(!showPreview)}
-         >
-            <img
-               src={props.url}
-               alt='preview'
-               className="m-auto size-full object-contain"
-            />
-         </button>
-
-         {showPreview &&
-            <RenderModal
-               onClickOutside={() => setShowPreview(false)}
-            >
-               <div className='group m-4 flex size-fit max-h-[75vh] max-w-[75vw] items-center justify-center overflow-hidden bg-black-primary'>
-                  <img
-                     src={props.url}
-                     alt='image-view'
-                     className="block size-auto max-h-[75vh] max-w-full object-contain"
-                  />
-               </div>
-            </RenderModal>
-         }
-      </div>
    )
 }

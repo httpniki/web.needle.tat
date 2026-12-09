@@ -34,7 +34,7 @@ export default function Customer(props: Props) {
    const isCustomerSelected = props.customer.id > 0
 
    return (
-      <section className="flex w-full flex-1 flex-col gap-2 rounded-sm border border-gray-primary p-6">
+      <section className="flex w-full flex-1 flex-col gap-2 rounded-md border border-gray-primary p-6">
          <header className='mb-2 flex flex-col gap-1'>
             <div className='flex w-full flex-col gap-2 md:flex-row'>
                <div className='flex items-center gap-2'>
@@ -109,6 +109,6 @@ export default function Customer(props: Props) {
                />
             </div>
          </fieldset>
-      </section >
+      </section>
    )
 }
