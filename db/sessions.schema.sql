@@ -80,7 +80,6 @@ BEGIN
    RETURN QUERY
       SELECT * FROM public.sessions
       WHERE project_id = p_id
-        AND artist_id = auth.uid()
       ORDER BY starts_at DESC;
    END
 $$;
@@ -100,7 +99,6 @@ BEGIN
 
    RETURN QUERY
       SELECT * FROM public.sessions
-      WHERE id = s_id
-        AND artist_id = auth.uid();
+      WHERE id = s_id;
    END
 $$;

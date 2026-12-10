@@ -43,7 +43,6 @@ alter table public.product_type enable row level security;
 alter table public.product_attributes enable row level security;
 
 -- Recrea la política de clientes: solo artistas/propietarios pueden leer y modificarlos.
-drop policy if exists "artists_manage_customers" on public.customers;
 create policy "artists_manage_customers"
 on public.customers
 for all
@@ -51,25 +50,11 @@ to authenticated
 using (public.is_artist())
 with check (public.is_artist());
 
--- Recrea la política de proyectos: solo se ven si tienen una sesión asociada al usuario.
-drop policy if exists "artists_manage_projects" on public.projects;
-drop policy if exists "artists_read_own_projects" on public.projects;
-drop policy if exists "artists_insert_projects" on public.projects;
-drop policy if exists "artists_update_own_projects" on public.projects;
-drop policy if exists "artists_delete_own_projects" on public.projects;
-
-create policy "artists_read_own_projects"
+create policy "artists_read_any_projects"
 on public.projects
 for select
 to authenticated
-using (
-   exists (
-      select 1
-      from public.sessions s
-      where s.project_id = projects.id
-        and s.artist_id = auth.uid()
-   )
-);
+using (public.is_artist());
 
 create policy "artists_insert_projects"
 on public.projects
@@ -104,21 +89,11 @@ using (
    )
 );
 
--- La aplicación lee las sesiones con funciones que filtran por auth.uid().
--- El propietario conserva acceso de lectura/escritura a nivel de tabla para
--- poder insertar o reasignar sesiones a otros artistas, pero la interfaz solo
--- le muestra las suyas.
-drop policy if exists "artists_manage_sessions" on public.sessions;
-drop policy if exists "artists_read_own_sessions" on public.sessions;
-drop policy if exists "artists_insert_sessions" on public.sessions;
-drop policy if exists "artists_update_sessions" on public.sessions;
-drop policy if exists "artists_delete_sessions" on public.sessions;
-
-create policy "artists_read_own_sessions"
+create or replace policy "artists_read_any_session"
 on public.sessions
 for select
 to authenticated
-using (public.is_owner() or artist_id = auth.uid());
+using (public.is_artist());
 
 create policy "artists_insert_sessions"
 on public.sessions
