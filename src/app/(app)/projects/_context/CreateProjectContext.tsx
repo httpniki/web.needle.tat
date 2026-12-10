@@ -3,7 +3,6 @@
 import { addHours, setHours, setMinutes } from 'date-fns'
 import { createContext, useContext, useState } from 'react'
 
-import Artist from '@/domain/artist/Artist'
 import Customer, { CustomerObject } from '@/domain/Customer'
 import TattooProject from '@/domain/TattooProject'
 import TattooReference, { TattooReferenceObject } from '@/domain/TattooReference'
@@ -11,6 +10,7 @@ import TattooSession, { Currency } from '@/domain/TattooSession'
 import { ClassProperties } from '@/types/types'
 import DomainException from '@/utils/exceptions/domain-exception'
 
+import { useArtist } from '../../_context/ArtistContext'
 import { useProjects } from '../../_context/CustomersContext'
 import { useToast } from '../../_context/ToastContext'
 
@@ -92,18 +92,20 @@ interface CreateProjectProviderProps {
    children: React.ReactNode
    starts_date?: Date
    ends_date?: Date
-   artist_id: Artist['id']
 }
 
-export function CreateProjectProvider({ children, artist_id, starts_date, ends_date }: CreateProjectProviderProps) {
+export function CreateProjectProvider({ children, starts_date, ends_date }: CreateProjectProviderProps) {
    const projectsStore = useProjects()
+   const artist = useArtist()
 
    const [initialState] = useState(() => {
       const project = new TattooProject()
       const newSession = new TattooSession()
       const sessionErrors: SessionError[] = []
 
-      newSession.artist_id = artist_id
+      if (!artist) throw new Error('Current artist not found')
+
+      newSession.artist_id = artist.id
       newSession.id = 1
 
       if (starts_date) {
@@ -298,10 +300,10 @@ export function useProjectActions() {
    }
 }
 
-export function useSessionActions() {
+export function useSessionActions(props: { artist_id: string }) {
    const store = useCreateProject()
 
-   const projectsStore = useProjects()
+   const projectsStore = useProjects({ artistId: props?.artist_id })
    const toast = useToast()
 
    function addSession(artist_id: string) {

@@ -10,6 +10,8 @@ import Customer from '@/domain/Customer'
 import TattooSession, { SessionStatus } from '@/domain/TattooSession'
 import { formatPrice } from '@/utils/utils'
 
+import { useArtist } from '../../_context/ArtistContext'
+
 interface SessionWithCustomer {
    session: TattooSession
    customer: Customer
@@ -22,7 +24,9 @@ interface GroupedDaySessions {
 }
 
 export default function Appointments() {
-   const { calendar, findProject } = useProjects()
+   const artist = useArtist()
+   
+   const { calendar, findProject } = useProjects({ artistId: artist?.id ?? '' })
    const { findCustomerByProjectId } = useCustomers()
    const [query, setQuery] = useState('')
 

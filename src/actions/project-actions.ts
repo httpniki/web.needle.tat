@@ -141,7 +141,7 @@ export async function getProjects(): Promise<TattooProjectObject[]> {
       }
    }))
 
-   return projects.filter((project) => project.sessions.length > 0)
+   return projects
 }
 
 export async function getProjectsByCustomerId(customerId: number): Promise<TattooProjectObject[]> {
@@ -173,7 +173,7 @@ export async function getProjectsByCustomerId(customerId: number): Promise<Tatto
       }
    }))
 
-   return projects.filter((project) => project.sessions.length > 0)
+   return projects
 }
 
 interface GetProjectOptions {

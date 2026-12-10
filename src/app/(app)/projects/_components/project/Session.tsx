@@ -116,15 +116,18 @@ export default function Session(props: Props) {
             </div>
 
             <div className='flex flex-col gap-3 text-sm'>
-               {(props.canAssignArtist === true) &&
-                  <SessionArtist
-                     artists={props.artists}
-                     artist_id={props.session.artist_id}
-                     showInput={renderInput}
-                     onChange={(artist_id) => props.onChange?.({ artist_id })}
-                     error={props.errors?.find(el => el.field === 'artist_id')?.message}
-                  />
-               }
+                {(props.canAssignArtist === true)
+                   ? <SessionArtist
+                      artists={props.artists}
+                      artist_id={props.session.artist_id}
+                      showInput={renderInput}
+                      onChange={(artist_id) => props.onChange?.({ artist_id })}
+                      error={props.errors?.find(el => el.field === 'artist_id')?.message}
+                   />
+                   : <p className='text-sm text-white/70'>
+                      {props.artists.find((a) => a.id === props.session.artist_id)?.email ?? props.session.artist_id}
+                   </p>
+                }
 
                <SessionDate
                   showButton={renderInput}

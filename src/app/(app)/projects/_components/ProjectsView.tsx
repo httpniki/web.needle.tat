@@ -7,11 +7,14 @@ import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import SearchBar from '@/components/ui/SearchBar'
 
+import { useArtist } from '../../_context/ArtistContext'
+
 export default function ProjectsView() {
+   const artist = useArtist()
    usePageHeader('Proyectos')
 
-   const { projects } = useProjects()
    const { findCustomerByProjectId } = useCustomers()
+   const { projects } = useProjects({ artistId: artist?.id ?? '' })
    const router = useRouter()
 
    return (
@@ -19,7 +22,7 @@ export default function ProjectsView() {
          <header className='mt-4 flex items-start justify-between gap-4'>
             <div className='flex flex-col gap-1'>
                <h1 className='text-2xl font-bold'>
-                  Proyectos
+                  Mis Proyectos
                </h1>
 
                <p className='text-sm text-gray-400'>

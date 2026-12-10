@@ -1,6 +1,7 @@
 import { startOfDay } from 'date-fns'
-import { ComponentProps, useState } from 'react'
+import { ComponentProps, useMemo, useState } from 'react'
 
+import { useArtist } from '@/app/(app)/_context/ArtistContext'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import Calendar from '@/components/Calendar'
 import Schedule from '@/components/Schedule'
@@ -17,9 +18,25 @@ interface Props {
 export default function SchedulePicker(props: Props) {
    const [date, setDate] = useState(() => startOfDay(props.initialStartsAt ?? new Date()))
    const [view, setView] = useState<'Calendar' | 'Schedule'>('Schedule')
+   const artist = useArtist()
 
-   const { calendar, findProject } = useProjects()
+   const { projects: allProjects, findProject } = useProjects()
    const { findCustomerByProjectId } = useCustomers()
+
+   const editingSessionArtistId = useMemo(() => {
+      if (!props.editingSessionId) return undefined
+
+      for (const project of allProjects) {
+         const session = project.sessions.find((s) => s.id === props.editingSessionId)
+         if (session) return session.artist_id
+      }
+
+      return undefined
+   }, [allProjects, props.editingSessionId])
+
+   const targetArtistId = editingSessionArtistId ?? artist?.id
+
+   const { calendar } = useProjects({ artistId: targetArtistId })
 
    function getDaySessions(date: Date): ComponentProps<typeof Schedule>['sessions'] {
       let daySessions: TattooSession[] = []
@@ -87,6 +104,7 @@ export default function SchedulePicker(props: Props) {
                date={date}
                focusAt={props.initialStartsAt}
                editingSessionId={props.editingSessionId}
+               artistId={targetArtistId}
                sessions={getDaySessions(date)}
                onClickCaption={() => setView('Calendar')}
                onNextDay={(date) => setDate(date)}

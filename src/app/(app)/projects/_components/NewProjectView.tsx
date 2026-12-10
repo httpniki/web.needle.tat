@@ -12,6 +12,7 @@ import CustomerDomain from '@/domain/Customer'
 import type { TattooSessionObject } from '@/domain/TattooSession'
 
 import { usePageHeader } from '../../_components/AppShell'
+import { useArtist } from '../../_context/ArtistContext'
 import { useCustomers, useProjects } from '../../_context/CustomersContext'
 import { useToast } from '../../_context/ToastContext'
 import { useCreateProject, useCustomerActions, useProjectActions, useSessionActions } from '../_context/CreateProjectContext'
@@ -23,23 +24,23 @@ import Sessions from './project/Sessions'
 
 interface Props {
    artists: ArtistOption[]
-   canAssignArtist: boolean
 }
 
 export default function NewProjectView(props: Props) {
    usePageHeader('Nuevo proyecto')
 
+   const artist = useArtist()
    const store = useCreateProject()
 
    const customerActions = useCustomerActions()
-   const sessionActions = useSessionActions()
+   const sessionActions = useSessionActions({ artist_id: artist?.id ?? '' })
    const projectActions = useProjectActions()
 
    const router = useRouter()
    const toast = useToast()
 
    const customerStore = useCustomers()
-   const projectStore = useProjects()
+    const projectStore = useProjects({ artistId: artist?.id })
 
    const blacklistMutation = useMutation({
       mutationFn: async (blacklisted: boolean) => {
@@ -180,13 +181,13 @@ export default function NewProjectView(props: Props) {
                         key={session.id}
                         session={session}
                         artists={props.artists}
-                        canAssignArtist={props.canAssignArtist}
+                        canAssignArtist={artist?.app_metadata.role === 'owner'}
                         index={index}
                         onDelete={(id) => sessionActions.deleteSession(id)}
                         onChange={(changes) => sessionActions.updateSession(session.id, changes)}
                         enableEdit
                         defaultView='Input'
-                        errors={store .errors.sessions.state
+                        errors={store.errors.sessions.state
                            .filter((error) => error.session_id === session.id)
                            .map(({ field, message }) => ({
                               field: (field === 'date' ? 'starts_at' : field) as keyof Omit<TattooSessionObject, 'id'>,

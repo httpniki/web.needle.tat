@@ -28,30 +28,26 @@ interface Props {
    customers: CustomerObject[]
 }
 
-function toProject(project: ProjectInput): TattooProject {
-   if (project instanceof TattooProject) return project
-
-   return new TattooProject({
-      ...project,
-      sessions: project.sessions.map((s) => new TattooSession({ ...s })),
-      references: project.references.map((r) => new TattooReference({ ...r }))
-   })
-}
-
-function toCustomer(customer: CustomerInput): Customer {
-   if (customer instanceof Customer) return customer
-
-   return new Customer({
-      ...customer,
-      tattooProjects: customer.tattooProjects.map(toProject)
-   })
-}
 
 export default function CustomersProvider(props: Props) {
-   const [customers, setCustomersState] = useState<Customer[]>(() => props.customers.map(toCustomer))
+   const [customers, setCustomersState] = useState<Customer[]>(() => props.customers.map(c => c instanceof Customer ? c : new Customer({
+      ...c,
+      tattooProjects: c.tattooProjects.map(p => p instanceof TattooProject ? p : new TattooProject({
+         ...p,
+         sessions: p.sessions.map((s) => new TattooSession({ ...s })),
+         references: p.references.map((r) => new TattooReference({ ...r }))
+      }))
+   })))
 
    function setCustomers(customers: CustomerInput[]) {
-      setCustomersState(customers.map(toCustomer))
+      setCustomersState(customers.map(c => c instanceof Customer ? c : new Customer({
+         ...c,
+         tattooProjects: c.tattooProjects.map(p => p instanceof TattooProject ? p : new TattooProject({
+            ...p,
+            sessions: p.sessions.map((s) => new TattooSession({ ...s })),
+            references: p.references.map((r) => new TattooReference({ ...r }))
+         }))
+      })))
    }
 
    return (
@@ -72,7 +68,14 @@ export function useCustomers() {
    const { customers, setCustomers } = useCustomersContext()
 
    function addCustomer(customer: CustomerInput) {
-      const newCustomer = toCustomer(customer)
+      const newCustomer = customer instanceof Customer ? customer : new Customer({
+         ...customer,
+         tattooProjects: customer.tattooProjects.map(p => p instanceof TattooProject ? p : new TattooProject({
+            ...p,
+            sessions: p.sessions.map((s) => new TattooSession({ ...s })),
+            references: p.references.map((r) => new TattooReference({ ...r }))
+         }))
+      })
       const exists = customers.some((c) => c.id === newCustomer.id)
 
       setCustomers(exists
@@ -97,22 +100,44 @@ export function useCustomers() {
    }
 }
 
-export function useProjects() {
+interface ProjectsParams {
+   artistId?: string
+}
+
+export function useProjects(props?: ProjectsParams) {
    const { customers, setCustomers } = useCustomersContext()
 
-   const projects = useMemo(() => customers.flatMap((customer) => customer.tattooProjects), [customers])
+   const projects = useMemo(() => {
+      const allProjects = customers.flatMap((customer) => customer.tattooProjects)
+
+      if (props?.artistId === undefined) return allProjects
+
+      return allProjects.filter((project) =>
+         project.sessions.some((s) => s.artist_id === props?.artistId),
+      )
+   }, [customers, props?.artistId])
 
    const calendar = useMemo(() => {
       const tattooCalendar = new TattooCalendar()
       const allSessions = projects.flatMap((project) => project.sessions)
 
-      tattooCalendar.addSessions(allSessions)
+      const filteredSessions = props?.artistId === undefined
+         ? allSessions
+         : allSessions.filter((s) => s.artist_id === props?.artistId)
+
+      tattooCalendar.addSessions(filteredSessions)
 
       return tattooCalendar
-   }, [projects])
+   }, [projects, props?.artistId])
 
    function addProject(customerId: number, project: ProjectInput) {
-      const newProject = toProject(project)
+      const newProject = (project instanceof TattooProject)
+         ? project
+         : new TattooProject({
+            ...project,
+            sessions: project.sessions.map((s) => new TattooSession({ ...s })),
+            references: project.references.map((r) => new TattooReference({ ...r }))
+         })
 
       setCustomers(customers.map((customer) => {
          if (customer.id !== customerId) return customer

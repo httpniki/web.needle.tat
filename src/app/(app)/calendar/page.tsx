@@ -13,6 +13,8 @@ import Schedule from '@/components/Schedule'
 import ContextMenu, { Button } from '@/components/ui/ContextMenu'
 import TattooSession, { SessionStatus, TattooSessionObject } from '@/domain/TattooSession'
 
+import { useArtist } from '../_context/ArtistContext'
+
 interface ContextMenu {
    position: { x: number, y: number }
    session_id?: TattooSessionObject['id']
@@ -20,9 +22,11 @@ interface ContextMenu {
 }
 
 export default function CalendarPage() {
+   const artist = useArtist()
+
    usePageHeader('Calendario')
 
-   const { projects, calendar, addProject, findProject } = useProjects()
+   const { projects, calendar, addProject, findProject } = useProjects({ artistId: artist?.id ?? '' })
    const { findCustomerByProjectId } = useCustomers()
    const router = useRouter()
    const toast = useToast()

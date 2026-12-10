@@ -4,6 +4,7 @@ import { eachMonthOfInterval, format, startOfMonth, subMonths } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useMemo } from 'react'
 
+import { useArtist } from '@/app/(app)/_context/ArtistContext'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import type Customer from '@/domain/Customer'
 import type TattooProject from '@/domain/TattooProject'
@@ -24,7 +25,8 @@ interface Earnings {
 }
 
 export default function EarningGraph() {
-   const { projects } = useProjects()
+   const artist = useArtist()
+   const { projects } = useProjects({ artistId: artist?.id })
    const { customers } = useCustomers()
    const today = new Date()
 

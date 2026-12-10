@@ -3,6 +3,7 @@
 import { addDays, addHours } from 'date-fns'
 import { useEffect, useRef, useState } from 'react'
 
+import { useArtist } from '@/app/(app)/_context/ArtistContext'
 import { useProjects } from '@/app/(app)/_context/CustomersContext'
 import { CustomerObject } from '@/domain/Customer'
 import { TattooSessionObject } from '@/domain/TattooSession'
@@ -19,6 +20,7 @@ interface Props {
    date: Date
    focusAt?: Date
    editingSessionId?: TattooSessionObject['id']
+   artistId?: string
    onNextDay?: (date: Date) => void
    onPreviousDay?: (date: Date) => void
    onClickCaption?: () => void
@@ -41,11 +43,12 @@ function formatTime(time: Time): string {
 }
 
 export default function Schedule(props: Props) {
+   const artist = useArtist()
    const [isDragging, setIsDragging] = useState(false)
    const [selectedSlots, setSelectedSlots] = useState<Time[]>([])
    const scrollRef = useRef<HTMLDivElement>(null)
 
-   const { calendar } = useProjects()
+   const { calendar } = useProjects({ artistId: props.artistId ?? artist?.id })
 
    useEffect(() => {
       const container = scrollRef.current

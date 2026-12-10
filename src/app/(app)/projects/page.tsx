@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 
 import { getArtistOptions } from '@/actions/artist-actions'
 import { getProject } from '@/actions/project-actions'
-import { getCurrentArtist } from '@/lib/auth'
 
 import NewProjectView from './_components/NewProjectView'
 import ProjectsView from './_components/ProjectsView'
@@ -37,38 +36,28 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function ProjectsPage(props: Props) {
    const paramsObj = await props.searchParams
+   const artists = await getArtistOptions()
 
    if (paramsObj.new === 'true') {
-      const [artists, currentArtist] = await Promise.all([getArtistOptions(), getCurrentArtist()])
-      const canAssignArtist = currentArtist?.app_metadata.role === 'owner'
-
       return (
          <PageWrapper>
             <CreateProjectProvider
-               artist_id={artists[0]?.id ?? ''}
                starts_date={paramsObj.starts_date ? new Date(paramsObj.starts_date) : undefined}
                ends_date={paramsObj.ends_date ? new Date(paramsObj.ends_date) : undefined}
             >
-               <NewProjectView
-                  artists={artists}
-                  canAssignArtist={canAssignArtist}
-               />
+               <NewProjectView artists={artists} />
             </CreateProjectProvider>
          </PageWrapper >
       )
    }
 
    if (paramsObj.id) {
-      const [artists, currentArtist] = await Promise.all([getArtistOptions(), getCurrentArtist()])
-      const canAssignArtist = currentArtist?.app_metadata.role === 'owner'
-
       return (
          <PageWrapper>
             <ProjectView
                view={(paramsObj.update === 'true') ? 'Form' : 'Summary'}
                id={Number(paramsObj.id)}
                artists={artists}
-               canAssignArtist={canAssignArtist}
             />
          </PageWrapper>
       )

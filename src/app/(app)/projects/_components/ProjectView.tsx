@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { addHours } from 'date-fns'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
 import { getCustomers, updateCustomer as updateCustomerAction } from '@/actions/customer-actions'
@@ -18,6 +19,7 @@ import DomainException from '@/utils/exceptions/domain-exception'
 import { isKeyOf } from '@/utils/utils'
 
 import { usePageHeader } from '../../_components/AppShell'
+import { useArtist } from '../../_context/ArtistContext'
 import { useCustomers, useProjects } from '../../_context/CustomersContext'
 import { useToast } from '../../_context/ToastContext'
 import Customer from './project/Customer'
@@ -43,13 +45,13 @@ type ErrorState = {
 interface Props {
    id: number
    artists: ArtistOption[]
-   canAssignArtist: boolean
    view: 'Summary' | 'Form'
 }
 
 export default function ProjectView(props: Props) {
    usePageHeader('Proyecto')
 
+   const artist = useArtist()
    const toast = useToast()
    const { projects, calendar } = useProjects()
    const { findCustomerByProjectId, setCustomers, addCustomer } = useCustomers()
@@ -326,7 +328,7 @@ export default function ProjectView(props: Props) {
                </h1>
 
                <p className='truncate text-sm text-gray-400'>
-                  Proyecto de {viewCustomer.name}
+                  Proyecto de <Link href={`/customers/${viewCustomer.id}`} className='cursor-pointer hover:opacity-90'>{viewCustomer.name}</Link>
                </p>
             </div>
 
@@ -382,7 +384,7 @@ export default function ProjectView(props: Props) {
                   const v = errors.customer[k]
 
                   if (!v) return null
-                  if(k !== 'name' && k !== 'username' && k !== 'phone_number' && k !== 'email') return null
+                  if (k !== 'name' && k !== 'username' && k !== 'phone_number' && k !== 'email') return null
 
                   return { field: k, message: v }
                }).filter(el => el !== null)}
@@ -415,7 +417,7 @@ export default function ProjectView(props: Props) {
                   key={session.id}
                   session={session}
                   artists={props.artists}
-                  canAssignArtist={props.canAssignArtist}
+                  canAssignArtist={artist?.app_metadata.role === 'owner'}
                   index={index}
                   onDelete={(id) => removeSession(id)}
                   onChange={(changes) => updateSession(session.id, changes)}

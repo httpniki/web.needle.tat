@@ -67,7 +67,7 @@ export default function Navbar({ hidden, isOwner }: NavbarProps) {
          <NavItem
             href="/appointments"
             hide={hidden}
-            label="Turnos"
+            label="Citas"
             icon={
                <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -93,7 +93,7 @@ export default function Navbar({ hidden, isOwner }: NavbarProps) {
          <NavItem
             href="/projects"
             hide={hidden}
-            label="Projectos"
+            label="Mis Projectos"
             icon={
                <svg
                   xmlns="http://www.w3.org/2000/svg"
