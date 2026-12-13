@@ -4,7 +4,6 @@ interface Props {
    children: React.ReactNode
    onAddSession?: (session: TattooSessionObject) => void
    defaultArtistId?: string
-   enableEdit?: boolean
 }
 
 export default function Sessions(props: Props) {
@@ -21,17 +20,15 @@ export default function Sessions(props: Props) {
 
    return (
       <section>
-         <ul className='flex flex-wrap gap-6'>
+         <ul className='flex flex-wrap gap-4'>
             {props.children}
 
-            {props.enableEdit &&
-               <button
-                  className='mt-1.5 w-full min-w-0 flex-1 basis-full rounded-md border border-gray-primary p-6 text-sm text-nowrap hover:opacity-80 enabled:cursor-pointer disabled:opacity-25 sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]'
-                  onClick={createSession}
-               >
-                  Agregar sesión
-               </button>
-            }
+            <button
+               className='mt-1.5 w-full min-w-0 flex-1 basis-full rounded-md border border-gray-primary bg-black-secondary p-6 text-sm text-nowrap hover:opacity-80 enabled:cursor-pointer disabled:opacity-25 sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]'
+               onClick={createSession}
+            >
+               Agregar sesión
+            </button>
          </ul>
       </section>
    )

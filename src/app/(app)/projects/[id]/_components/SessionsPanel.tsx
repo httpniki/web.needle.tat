@@ -87,7 +87,7 @@ export default function SessionsPanel(props: Props) {
    })()
 
    return (
-      <section className='flex flex-col gap-4 rounded-md border border-gray-primary bg-black-secondary p-6'>
+      <section className='flex flex-col gap-4 rounded-md border border-gray-primary bg-black-secondary p-5'>
          <header className='flex items-center justify-between gap-2'>
             <div className='flex min-w-0 items-center gap-3'>
                <h2 className='font-bold'>Sesiones</h2>

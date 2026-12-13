@@ -3,10 +3,9 @@ import type { Metadata } from 'next'
 import { getArtistOptions } from '@/actions/artist-actions'
 import { getProject } from '@/actions/project-actions'
 
-import NewProjectView from './_components/NewProjectView'
+import ProjectForm from './_components/ProjectForm'
 import ProjectsView from './_components/ProjectsView'
-import ProjectView from './_components/ProjectView'
-import { CreateProjectProvider } from './_context/CreateProjectContext'
+import { ProjectFormProvider } from './_context/ProjectFormContext'
 
 interface SearchParams {
    new?: 'true' | 'false'
@@ -41,25 +40,13 @@ export default async function ProjectsPage(props: Props) {
    if (paramsObj.new === 'true') {
       return (
          <PageWrapper>
-            <CreateProjectProvider
+            <ProjectFormProvider
                starts_date={paramsObj.starts_date ? new Date(paramsObj.starts_date) : undefined}
                ends_date={paramsObj.ends_date ? new Date(paramsObj.ends_date) : undefined}
             >
-               <NewProjectView artists={artists} />
-            </CreateProjectProvider>
+               <ProjectForm artists={artists} />
+            </ProjectFormProvider>
          </PageWrapper >
-      )
-   }
-
-   if (paramsObj.id) {
-      return (
-         <PageWrapper>
-            <ProjectView
-               view={(paramsObj.update === 'true') ? 'Form' : 'Summary'}
-               id={Number(paramsObj.id)}
-               artists={artists}
-            />
-         </PageWrapper>
       )
    }
 

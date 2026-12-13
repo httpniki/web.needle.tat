@@ -15,10 +15,10 @@ import { usePageHeader } from '../../_components/AppShell'
 import { useArtist } from '../../_context/ArtistContext'
 import { useCustomers, useProjects } from '../../_context/CustomersContext'
 import { useToast } from '../../_context/ToastContext'
-import { useCreateProject, useCustomerActions, useProjectActions, useSessionActions } from '../_context/CreateProjectContext'
+import { useCreateProject, useCustomerActions, useProjectActions, useSessionActions } from '../_context/ProjectFormContext'
 import Customer from './project/Customer'
 import ProjectDetails from './project/ProjectDetails'
-import References from './project/References'
+import ReferencesPanel from './project/ReferencesPanel'
 import Session from './project/Session'
 import Sessions from './project/Sessions'
 
@@ -26,7 +26,7 @@ interface Props {
    artists: ArtistOption[]
 }
 
-export default function NewProjectView(props: Props) {
+export default function ProjectForm(props: Props) {
    usePageHeader('Nuevo proyecto')
 
    const artist = useArtist()
@@ -39,28 +39,20 @@ export default function NewProjectView(props: Props) {
    const router = useRouter()
    const toast = useToast()
 
-   const customerStore = useCustomers()
+    const customerStore = useCustomers()
     const projectStore = useProjects({ artistId: artist?.id })
 
-   const blacklistMutation = useMutation({
-      mutationFn: async (blacklisted: boolean) => {
-         if (!store.customer.id) throw new Error('Customer not found')
+    const submitMutation = useMutation({
+       mutationFn: async () => {
+          const customer = store.customer.toObject()
 
-         const customer = store.customer.toObject()
-         customer.blacklist = blacklisted
+          if (customer.id > 0) await updateCustomerAction(customer.id, customer)
 
-         customerStore.addCustomer(customer)
-         store.setCustomer(customer)
-
-         return await updateCustomerAction(customer.id, customer)
-      }
-   })
-
-   const submitMutation = useMutation({
-      mutationFn: async () => await createProject({
-         customer: store.customer.toObject(),
-         project: store.project.toObject()
-      }),
+          return await createProject({
+             customer,
+             project: store.project.toObject()
+          })
+       },
       onSuccess: ({ project, customer }) => {
          customerStore.addCustomer(customer)
          projectStore.addProject(customer.id, project)
@@ -97,7 +89,7 @@ export default function NewProjectView(props: Props) {
    })()
 
    return (
-      <form onSubmit={(e) => e.preventDefault()} className="flex w-full flex-col gap-6">
+      <form onSubmit={(e) => e.preventDefault()} className="flex w-full flex-col gap-4">
          <header className="mt-4 flex items-start justify-between gap-4">
             <div className='flex flex-col gap-1'>
                <h1 className='text-2xl font-bold'>
@@ -136,7 +128,6 @@ export default function NewProjectView(props: Props) {
             <>
                <ProjectDetails
                   projectName={store.project.projectName}
-                  defaultView='Input'
                   onChange={(value) => {
                      const projectCopy = store.project.clone()
                      projectCopy.projectName = value
@@ -144,37 +135,34 @@ export default function NewProjectView(props: Props) {
                   }}
                />
 
-               <div className='flex h-max w-full flex-col gap-6 xl:flex-row'>
+               <div className='flex h-max w-full flex-col gap-4 xl:flex-row'>
                   <Customer
                      customer={store.customer}
+                     customers={customerStore.customers.map((customer) => customer.toObject())}
                      onChange={(key, value) => customerActions.updateCustomer({ [key]: value })}
                      onSelectCustomer={(customer) => customerActions.setCustomer(customer)}
-                     enableEdit={false}
-                     enableCustomerSearch={true}
-                     view='Input'
                      errors={store.errors.customer.state}
-                     blacklist={{
-                        value: store.customer.blacklist,
-                        onChange: (blacklist) => blacklistMutation.mutate(blacklist),
-                        isLoading: blacklistMutation.isPending,
-                        isSuccess: blacklistMutation.isSuccess,
-                        error: blacklistMutation.isError ? 'Error al actualizar el cliente' : undefined
-                     }}
                   />
 
-                  <References
+                  <ReferencesPanel
                      references={store.project.references}
-                     onAddReference={(reference) => projectActions.addReference(reference)}
-                     onRemoveReference={(reference) => projectActions.removeReference(reference)}
-                     errors={store.errors.references.state[0]?.message}
-                     enableEdit
+                     onAdd={(files) => {
+                        for (const file of files) {
+                           projectActions.addReference({
+                              url: URL.createObjectURL(file),
+                              file
+                           })
+                        }
+                     }}
+                     onRemove={(reference) => projectActions.removeReference(reference)}
+                     error={store.errors.references.state[0]?.message}
+                     className='flex-1 xl:max-w-2/4'
                   />
                </div>
 
                <Sessions
                   onAddSession={(session) => sessionActions.addSession(session.artist_id)}
                   defaultArtistId={props.artists[0]?.id}
-                  enableEdit
                >
                   {store.project.sessions.map((session, index) => (
                      <Session
@@ -185,8 +173,6 @@ export default function NewProjectView(props: Props) {
                         index={index}
                         onDelete={(id) => sessionActions.deleteSession(id)}
                         onChange={(changes) => sessionActions.updateSession(session.id, changes)}
-                        enableEdit
-                        defaultView='Input'
                         errors={store.errors.sessions.state
                            .filter((error) => error.session_id === session.id)
                            .map(({ field, message }) => ({

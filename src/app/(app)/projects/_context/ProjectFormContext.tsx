@@ -86,15 +86,15 @@ type StoreActions = {
 
 type Store = StoreState & StoreActions
 
-export const CreateProjectContext = createContext<Store | null>(null)
+export const ProjectFormContext = createContext<Store | null>(null)
 
-interface CreateProjectProviderProps {
+interface ProjectFormProviderProps {
    children: React.ReactNode
    starts_date?: Date
    ends_date?: Date
 }
 
-export function CreateProjectProvider({ children, starts_date, ends_date }: CreateProjectProviderProps) {
+export function ProjectFormProvider({ children, starts_date, ends_date }: ProjectFormProviderProps) {
    const projectsStore = useProjects()
    const artist = useArtist()
 
@@ -209,7 +209,7 @@ export function CreateProjectProvider({ children, starts_date, ends_date }: Crea
    }
 
    return (
-      <CreateProjectContext.Provider
+      <ProjectFormContext.Provider
          value={{
             project,
             customer,
@@ -265,12 +265,12 @@ export function CreateProjectProvider({ children, starts_date, ends_date }: Crea
          }}
       >
          {children}
-      </CreateProjectContext.Provider>
+      </ProjectFormContext.Provider>
    )
 }
 
 export function useCreateProject() {
-   const store = useContext(CreateProjectContext)
+   const store = useContext(ProjectFormContext)
 
    if (!store) throw new Error('CreateProjectProvider no encontrado')
 

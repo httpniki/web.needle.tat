@@ -23,7 +23,7 @@ export default function ProjectHero(props: Props) {
 
    return (
       <section className='overflow-hidden rounded-md border border-gray-primary bg-black-secondary'>
-         <div className='flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between'>
+         <div className='flex flex-col gap-6 p-5 md:flex-row md:items-center md:justify-between'>
             <div className='flex min-w-0 flex-col gap-3'>
                <Link
                   href='/projects'

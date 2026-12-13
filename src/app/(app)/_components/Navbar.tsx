@@ -10,7 +10,7 @@ interface NavbarProps {
 
 export default function Navbar({ hidden, isOwner }: NavbarProps) {
    return (
-      <nav className={`sticky inset-x-0 bottom-0 z-50 flex items-center justify-center gap-2 border-t border-r border-gray-primary bg-black-primary px-1 py-4 transition-all duration-300 ease-in-out md:inset-y-0 md:h-full md:flex-col md:items-start md:justify-start md:border-t-0 lg:left-0 ${hidden ? 'md:w-16' : 'md:w-52'}`}>
+      <nav className={`sticky inset-x-0 bottom-0 z-50 flex items-center justify-center gap-2 border-t border-r border-gray-primary bg-black-secondary px-1 py-4 transition-all duration-300 ease-in-out md:inset-y-0 md:h-full md:flex-col md:items-start md:justify-start md:border-t-0 lg:left-0 ${hidden ? 'md:w-16' : 'md:w-62'}`}>
          <Link href="/" className={`hidden cursor-pointer items-center gap-2 py-2 text-lg font-bold text-white transition-colors duration-200 hover:opacity-80 md:flex md:w-full ${hidden ? 'justify-center px-2' : 'px-4'}`}>
             <svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 15 15">
                <path d="M0 0h15v15H0z" fill="none" />
@@ -182,7 +182,7 @@ function NavItem({ href, icon, label, hide }: NavItemProps) {
       <Link
          href={href}
          prefetch={true}
-         className={`flex h-min cursor-pointer items-center gap-2 rounded-sm py-1.5 text-sm text-white transition-colors duration-200 hover:bg-gray-primary hover:opacity-80 md:w-full ${hide ? 'items-center justify-center px-2' : 'px-4'} ${pathname === href ? 'bg-gray-primary font-bold' : 'font-medium'}`}
+         className={`flex h-min cursor-pointer items-center gap-2 rounded-md py-2 text-sm text-white transition-colors duration-200 hover:bg-gray-primary hover:opacity-80 md:w-full ${hide ? 'items-center justify-center px-2' : 'px-4'} ${pathname === href ? 'bg-gray-primary font-bold' : 'font-medium'}`}
       >
          {icon}
 
