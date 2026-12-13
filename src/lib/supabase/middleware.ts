@@ -26,7 +26,21 @@ export const updateSession = async (request: NextRequest) => {
       },
    )
 
-   const { data: { user } } = await supabase.auth.getUser()
+   const { data: { user: authenticatedUser } } = await supabase.auth.getUser()
+
+   let user = authenticatedUser
+
+   if (user) {
+      const { data: { session } } = await supabase.auth.getSession()
+
+      if (session?.user.app_metadata.role !== user.app_metadata.role) {
+         const { data: refreshed, error } = await supabase.auth.refreshSession()
+
+         if (error === null && refreshed.user) {
+            user = refreshed.user
+         }
+      }
+   }
 
    return { response: supabaseResponse, user }
 }

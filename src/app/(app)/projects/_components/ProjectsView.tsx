@@ -50,7 +50,7 @@ export default function ProjectsView() {
                   <li
                      className="group flex cursor-pointer flex-row overflow-hidden rounded-md border border-gray-primary bg-black-secondary shadow-lg transition-all hover:border-white/40 md:basis-[calc(50%-8px)] xl:basis-[calc(33.333%-8px)]"
                      key={project.id}
-                     onClick={() => router.push(`/projects?id=${project.id}`)}
+                     onClick={() => router.push(`/projects/${project.id}`)}
                   >
                      <picture className="relative h-40 w-36 overflow-hidden bg-neutral-900">
                         <Image

@@ -163,7 +163,7 @@ export default function CalendarPage() {
                      const project_id = findProject({ sessionId: contextMenu.session_id })?.id
                      if (!project_id) throw new Error('No se encontró el id del proyecto')
 
-                     router.push(`/projects?id=${project_id}`)
+                     router.push(`/projects/${project_id}`)
                   }}
                >
                   Modificar

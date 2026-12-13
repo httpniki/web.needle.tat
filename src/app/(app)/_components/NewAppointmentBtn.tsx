@@ -7,7 +7,7 @@ export default function NewAppointmentBtn() {
    const pathname = usePathname()
    const searchParams = useSearchParams()
 
-   if (['/projects'].includes(pathname) && (searchParams.get('new') || searchParams.get('id'))) return null
+   if (pathname.startsWith('/projects/') || (pathname === '/projects' && searchParams.get('new'))) return null
 
    return (
       <button

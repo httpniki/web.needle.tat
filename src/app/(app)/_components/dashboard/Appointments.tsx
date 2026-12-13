@@ -84,7 +84,7 @@ export default function Appointments() {
             {visibleTodaySessions.map(({ session, customer, projectId }) =>
                <li key={session.id} className='py-2 first:pt-0 last:pb-0'>
                   <Link
-                     href={`/projects?id=${projectId}`}
+                     href={`/projects/${projectId}`}
                      className='flex items-center justify-between gap-3 text-sm transition-colors hover:text-gray-300'
                   >
                      <span className='flex min-w-0 flex-col gap-1'>

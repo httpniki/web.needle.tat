@@ -66,7 +66,7 @@ export default function NewProjectView(props: Props) {
          projectStore.addProject(customer.id, project)
 
          toast.add({ title: 'Proyecto agregado', message: 'El proyecto se ha agregado correctamente', type: 'success' })
-         router.push(`/projects?id=${project.id}`)
+         router.push(`/projects/${project.id}`)
       },
       onError: (err) => {
          if (err.name === 'session_time_conflict') return toast.add({ title: 'Error', message: 'La hora de inicio de la sesión ya está ocupada', type: 'error' })

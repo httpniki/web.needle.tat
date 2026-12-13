@@ -89,7 +89,7 @@ using (
    )
 );
 
-create or replace policy "artists_read_any_session"
+create policy "artists_read_any_session"
 on public.sessions
 for select
 to authenticated
@@ -115,7 +115,6 @@ to authenticated
 using (public.is_owner() or artist_id = auth.uid());
 
 -- Recrea la política de atributos: solo artistas/propietarios pueden gestionarlos.
-drop policy if exists "artists_manage_attributes" on public.attributes;
 create policy "artists_manage_attributes"
 on public.attributes
 for all
@@ -142,7 +141,6 @@ using (public.is_artist())
 with check (public.is_artist());
 
 -- Recrea la política de atributos de producto: solo artistas/propietarios pueden gestionarlos.
-drop policy if exists "artists_manage_product_attributes" on public.product_attributes;
 create policy "artists_manage_product_attributes"
 on public.product_attributes
 for all

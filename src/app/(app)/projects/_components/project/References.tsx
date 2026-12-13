@@ -2,7 +2,7 @@ import { ChangeEvent, DragEvent, useRef, useState } from 'react'
 
 import TattooReference, { TattooReferenceObject } from '@/domain/TattooReference'
 
-import ReferencePreview from './references/ReferencePreview'
+import ReferenceViewer from '../ReferenceViewer'
 
 interface Props {
    references: TattooReferenceObject[]
@@ -17,6 +17,7 @@ export default function References(props: Props) {
    const refInputFile = useRef<HTMLInputElement>(null)
    const dragDepth = useRef(0)
    const [preview, setPreview] = useState<string | null>(null)
+   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
    const [isDragging, setIsDragging] = useState(false)
 
    if (preview) {
@@ -93,11 +94,25 @@ export default function References(props: Props) {
          onDragLeave={handleDragLeave}
          onDrop={handleDrop}
       >
-         {(preview) && (
-            <ReferencePreview
+         {(preview !== null) && <div className='h-86 w-full overflow-hidden'>
+            <button
+               className='size-full cursor-pointer'
+               onClick={() => setIsPreviewOpen(true)}
+            >
+               {/*eslint-disable-next-line*/}
+               <img
+                  src={preview}
+                  alt='preview'
+                  className='m-auto size-full object-contain'
+               />
+            </button>
+
+            <ReferenceViewer
                url={preview}
                references={props.references}
                currentIndex={props.references.findIndex((ref) => ref.url === preview)}
+               open={isPreviewOpen}
+               onClose={() => setIsPreviewOpen(false)}
                onPrev={() => {
                   const currentIndex = props.references.findIndex((ref) => ref.url === preview)
                   const prevIndex = currentIndex === 0 ? props.references.length - 1 : currentIndex - 1
@@ -109,7 +124,7 @@ export default function References(props: Props) {
                   setPreview(props.references[nextIndex]?.url ?? null)
                }}
             />
-         )}
+         </div>}
 
          <div className='flex flex-1 flex-col'>
             <div className='mt-1 flex items-center justify-end'>

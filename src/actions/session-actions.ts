@@ -219,6 +219,7 @@ export async function findSessionsByProjectId(projectId: number): Promise<Tattoo
 
 export async function updateSession(session: TattooSessionObject): Promise<TattooSessionObject> {
    const currentArtist = await requireArtist()
+   console.log(session)
 
    if (!session.artist_id) {
       const err = new ServerActionException('La sesión debe tener un tatuador asociado')
@@ -279,6 +280,7 @@ export async function updateSession(session: TattooSessionObject): Promise<Tatto
       .single()
 
    if (error || !data) {
+      console.log(error, data)
       const err = new ServerActionException('Error inesperado al actualizar la sesión')
       err.name = 'unexpected_error'
       throw err

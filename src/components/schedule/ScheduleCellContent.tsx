@@ -42,7 +42,7 @@ export default function CellContentContent(props: Props) {
             'z-10 m-1 flex cursor-pointer flex-col justify-between rounded-lg border border-neutral-800 bg-black-secondary p-3 text-left text-white shadow-lg transition-all hover:opacity-80' +
             (props.highlighted ? ' ring-2 ring-white/60' : '')
          }
-         onClick={() => router.push('/projects?id=' + props.session.projectId)}
+         onClick={() => router.push(`/projects/${props.session.projectId}`)}
          onContextMenu={props.onContextMenu}
          data-id={props.session.id}
       >

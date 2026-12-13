@@ -139,7 +139,7 @@ interface TattooCardProps {
 
 function TattooCard(props: TattooCardProps) {
    return (
-      <Link href={`/projects?id=${props.projectId}`} className='group flex cursor-pointer gap-4'>
+      <Link href={`/projects/${props.projectId}`} className='group flex cursor-pointer gap-4'>
          <Image className='aspect-video h-33 w-23 rounded-xl bg-white object-contain' src={props.thumbnailUrl} alt='tattoo-thumbnail' width={92} height={132} />
 
          <div className='flex w-full flex-col gap-1'>
