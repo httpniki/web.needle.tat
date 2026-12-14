@@ -1,8 +1,7 @@
 CREATE TYPE session_status AS ENUM (
    'PENDING',
    'IN_PROGRESS',
-   'FINISHED',
-   'CANCELED'
+   'SUCCESS'
 );
 
 CREATE TYPE currency_code AS ENUM (
@@ -19,6 +18,7 @@ CREATE TABLE IF NOT EXISTS sessions (
    ends_at TIMESTAMP WITH TIME ZONE NOT NULL,
    observations TEXT NOT NULL DEFAULT '',
    status session_status NOT NULL DEFAULT 'PENDING',
+   canceled BOOLEAN NOT NULL DEFAULT false,
    price NUMERIC(10, 2) NOT NULL DEFAULT 0,
    booking_fee NUMERIC(10, 2) NOT NULL DEFAULT 0,
    currency currency_code NOT NULL DEFAULT 'ARS',
@@ -47,16 +47,15 @@ AS $$
 BEGIN
    UPDATE public.sessions
    SET status = CASE
-      WHEN status = 'CANCELED'::session_status THEN status
-      WHEN CURRENT_TIMESTAMP > COALESCE(ends_at, starts_at) THEN 'FINISHED'::session_status
+      WHEN CURRENT_TIMESTAMP > COALESCE(ends_at, starts_at) THEN 'SUCCESS'::session_status
       WHEN CURRENT_TIMESTAMP BETWEEN starts_at AND ends_at THEN 'IN_PROGRESS'::session_status
       ELSE status
    END
    WHERE 
-      status IS DISTINCT FROM 'CANCELED'::session_status
+      canceled = false
       AND status IS DISTINCT FROM (
          CASE
-            WHEN CURRENT_TIMESTAMP > COALESCE(ends_at, starts_at) THEN 'FINISHED'::session_status
+            WHEN CURRENT_TIMESTAMP > COALESCE(ends_at, starts_at) THEN 'SUCCESS'::session_status
             WHEN CURRENT_TIMESTAMP BETWEEN starts_at AND ends_at THEN 'IN_PROGRESS'::session_status
             ELSE status
          END

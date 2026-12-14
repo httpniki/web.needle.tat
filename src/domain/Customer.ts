@@ -95,7 +95,7 @@ export default class Customer implements ICustomer {
    public get nextSessionDate(): Date | undefined {
       return this._tattooProjects
          .flatMap((project) => project.sessions)
-         .filter((session) => session.status === SessionStatus.PENDING)
+         .filter((session) => session.status === SessionStatus.PENDING && session.canceled === false)
          .sort((a, b) => a.starts_at.getTime() - b.starts_at.getTime())[0]?.starts_at
    }
 

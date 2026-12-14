@@ -14,6 +14,7 @@ import BlackListBadge from '@/components/customer/BlackListBadge'
 import ErrorIcon from '@/components/ui/ErrorIcon'
 import Loader from '@/components/ui/Loader'
 import SuccessCheckIcon from '@/components/ui/SuccessCheckIcon'
+import { SessionStatus } from '@/domain/TattooSession'
 
 import CustomerNotFound from '../_components/CustomerNotFound'
 
@@ -114,7 +115,7 @@ export default function CustomerPage() {
                         <TattooCard
                            tattooName={p.projectName}
                            projectId={p.id}
-                           lastSession={p.sessions.find((s) => s.status === 'FINISHED')?.starts_at}
+                           lastSession={p.sessions.find((s) => s.status === SessionStatus.SUCCESS && s.canceled === false)?.starts_at}
                            bodyPart={p.bodyPart}
                            thumbnailUrl={p.references[0].url}
                            sessionsCount={p.sessions.length}

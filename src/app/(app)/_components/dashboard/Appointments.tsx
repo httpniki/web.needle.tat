@@ -97,7 +97,7 @@ export default function Appointments() {
                               {format(session.starts_at, 'HH:mm')} - {format(session.ends_at, 'HH:mm')}
                            </span>
 
-                           <StatusBadge status={session.status} />
+                           <StatusBadge status={session.status} canceled={session.canceled} />
                         </span>
                      </span>
 
@@ -123,19 +123,25 @@ export default function Appointments() {
    )
 }
 
-function StatusBadge({ status }: { status: SessionStatus }) {
+function StatusBadge({ status, canceled }: { status: SessionStatus; canceled: boolean }) {
+   if (canceled === true) {
+      return (
+         <span className='rounded-xs px-1.5 py-0.5 text-xs text-red-400'>
+            Cancelado
+         </span>
+      )
+   }
+
    const styles: Record<SessionStatus, string> = {
       [SessionStatus.PENDING]: 'text-gray-400',
       [SessionStatus.IN_PROGRESS]: 'text-orange-400',
-      [SessionStatus.FINISHED]: 'text-emerald-400',
-      [SessionStatus.CANCELED]: 'text-red-400'
+      [SessionStatus.SUCCESS]: 'text-emerald-400'
    }
 
    const labels: Record<SessionStatus, string> = {
       [SessionStatus.PENDING]: 'Pendiente',
       [SessionStatus.IN_PROGRESS]: 'En progreso',
-      [SessionStatus.FINISHED]: 'Finalizado',
-      [SessionStatus.CANCELED]: 'Cancelado'
+      [SessionStatus.SUCCESS]: 'Finalizado'
    }
 
    return (

@@ -19,6 +19,7 @@ interface Props {
       session_start_at: Date
       session_end_at: Date
       session_status: SessionStatus
+      session_canceled: boolean
    }[]
 }
 

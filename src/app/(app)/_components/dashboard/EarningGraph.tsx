@@ -62,7 +62,7 @@ export default function EarningGraph() {
       let finishedCount = 0
 
       for (const { session } of sessionEntries) {
-         if (session.status !== SessionStatus.FINISHED) continue
+         if (session.status !== SessionStatus.SUCCESS || session.canceled === true) continue
 
          const monthIndex = monthIndexByKey.get(startOfMonth(session.starts_at).getTime())
 

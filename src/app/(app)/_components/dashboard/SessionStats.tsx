@@ -40,12 +40,12 @@ export default function SessionStats() {
 
       for (const project of projects) {
          const sessions = project.sessions
-         const finishedSessions = sessions.filter((session) => session.status === SessionStatus.FINISHED)
+         const finishedSessions = sessions.filter((session) => session.status === SessionStatus.SUCCESS && session.canceled === false)
 
-         canceledSessions += sessions.filter((session) => session.status === SessionStatus.CANCELED && isInRange(session.starts_at, start, now)).length
+         canceledSessions += sessions.filter((session) => session.canceled === true && isInRange(session.starts_at, start, now)).length
          completedSessions += finishedSessions.filter((session) => isInRange(session.starts_at, start, now)).length
 
-         if (sessions.length === 0 || sessions.some((session) => session.status !== SessionStatus.FINISHED)) continue
+         if (sessions.length === 0 || sessions.some((session) => session.status !== SessionStatus.SUCCESS || session.canceled === true)) continue
 
          const completedAt = Math.max(...sessions.map((session) => session.starts_at.getTime()))
          if (completedAt >= start.getTime() && completedAt <= now.getTime()) completedProjects += 1

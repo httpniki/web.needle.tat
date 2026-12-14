@@ -11,6 +11,7 @@ interface Props {
       id: TattooSession['id']
       projectId: TattooProject['id']
       status: TattooSession['status']
+      canceled: TattooSession['canceled']
       price: TattooSession['price']
       currency: TattooSession['currency']
       bookingFee: TattooSession['booking_fee']
@@ -63,24 +64,24 @@ export default function CellContentContent(props: Props) {
 
             <p className={
                'text-amber-200/80 text-sm font-medium block' +
-               (props.session.status === SessionStatus.PENDING ? ' text-gray-400' : '') +
-               (props.session.status === SessionStatus.IN_PROGRESS ? ' text-orange-400' : '') +
-               (props.session.status === SessionStatus.FINISHED ? ' text-green-400' : '') +
-               (props.session.status === SessionStatus.CANCELED ? ' text-red-400' : '')
+               (props.session.canceled === true ? ' text-red-400' : '') +
+               (props.session.canceled === false && props.session.status === SessionStatus.PENDING ? ' text-gray-400' : '') +
+               (props.session.canceled === false && props.session.status === SessionStatus.IN_PROGRESS ? ' text-orange-400' : '') +
+               (props.session.canceled === false && props.session.status === SessionStatus.SUCCESS ? ' text-green-400' : '')
             }
             >
-               {props.session.status === SessionStatus.PENDING && 'Pendiente'}
-               {props.session.status === SessionStatus.IN_PROGRESS && 'En progreso'}
-               {props.session.status === SessionStatus.CANCELED && 'Cancelado'}
-               {props.session.status === SessionStatus.FINISHED && 'Finalizado'}
+               {props.session.canceled === true && 'Cancelado'}
+               {props.session.canceled === false && props.session.status === SessionStatus.PENDING && 'Pendiente'}
+               {props.session.canceled === false && props.session.status === SessionStatus.IN_PROGRESS && 'En progreso'}
+               {props.session.canceled === false && props.session.status === SessionStatus.SUCCESS && 'Finalizado'}
             </p>
 
             <time className={
                'text-amber-200/80 text-sm font-medium block' +
-               (props.session.status === SessionStatus.PENDING ? ' text-gray-400' : '') +
-               (props.session.status === SessionStatus.IN_PROGRESS ? ' text-orange-400' : '') +
-               (props.session.status === SessionStatus.FINISHED ? ' text-green-400' : '') +
-               (props.session.status === SessionStatus.CANCELED ? ' text-red-400' : '')
+               (props.session.canceled === true ? ' text-red-400' : '') +
+               (props.session.canceled === false && props.session.status === SessionStatus.PENDING ? ' text-gray-400' : '') +
+               (props.session.canceled === false && props.session.status === SessionStatus.IN_PROGRESS ? ' text-orange-400' : '') +
+               (props.session.canceled === false && props.session.status === SessionStatus.SUCCESS ? ' text-green-400' : '')
             }>
                {props.session.startsAt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                {' - '}

@@ -153,15 +153,15 @@ function AppointmentItem({ session, customer, project_id }: SessionWithCustomer)
 
                <span className={
                   'ml-2 px-1.5 py-0.5 rounded-xs text-sm font-regular truncate' +
-                  (session.status === SessionStatus.PENDING ? ' bg-gray-400 hidden' : '') +
-                  (session.status === SessionStatus.IN_PROGRESS ? ' text-orange-500' : '') +
-                  (session.status === SessionStatus.CANCELED ? ' text-red-500' : '') +
-                  (session.status === SessionStatus.FINISHED ? ' text-green-400' : '')
+                  (session.canceled === true ? ' text-red-500' : '') +
+                  (session.canceled === false && session.status === SessionStatus.PENDING ? ' bg-gray-400 hidden' : '') +
+                  (session.canceled === false && session.status === SessionStatus.IN_PROGRESS ? ' text-orange-500' : '') +
+                  (session.canceled === false && session.status === SessionStatus.SUCCESS ? ' text-green-400' : '')
                }>
-                  {session.status === SessionStatus.PENDING && 'Pendiente'}
-                  {session.status === SessionStatus.IN_PROGRESS && 'En progreso'}
-                  {session.status === SessionStatus.CANCELED && 'Cancelado'}
-                  {session.status === SessionStatus.FINISHED && 'Finalizado'}
+                  {session.canceled === true && 'Cancelado'}
+                  {session.canceled === false && session.status === SessionStatus.PENDING && 'Pendiente'}
+                  {session.canceled === false && session.status === SessionStatus.IN_PROGRESS && 'En progreso'}
+                  {session.canceled === false && session.status === SessionStatus.SUCCESS && 'Finalizado'}
                </span>
             </p>
 

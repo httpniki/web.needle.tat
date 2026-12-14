@@ -1,12 +1,11 @@
-import { addHours, addMilliseconds, differenceInMilliseconds, startOfHour } from 'date-fns';
+import { addHours, addMilliseconds, differenceInMilliseconds, startOfDay, startOfHour } from 'date-fns';
 
 import DomainException from '@/utils/exceptions/domain-exception';
 
 export enum SessionStatus {
    PENDING = 'PENDING',
    IN_PROGRESS = 'IN_PROGRESS',
-   FINISHED = 'FINISHED',
-   CANCELED = 'CANCELED'
+   SUCCESS = 'SUCCESS'
 }
 
 export enum Currency {
@@ -23,6 +22,7 @@ export interface ITattooSession {
    observations: string
    booking_fee: number
    status: SessionStatus
+   canceled: boolean
    price: number
    currency: Currency
    clone(): TattooSession
@@ -37,6 +37,7 @@ export interface TattooSessionObject {
    observations: string
    booking_fee: number
    status: SessionStatus
+   canceled: boolean
    price: number
    currency: Currency
 }
@@ -49,6 +50,7 @@ type TattooSessionConsturctor = {
    price: number,
    currency?: Currency,
    status?: SessionStatus,
+   canceled?: boolean,
    booking_fee?: number,
    observations?: string
 }
@@ -60,6 +62,7 @@ export default class TattooSession implements ITattooSession {
    private _ends_at: Date = addHours(this._starts_at, 1);
    private _observations: string = '';
    private _status: SessionStatus = SessionStatus.PENDING;
+   private _canceled: boolean = false;
    private _price: number = 0;
    private _booking_fee: number = 0;
    private _currency: Currency = Currency.ARS;
@@ -69,6 +72,7 @@ export default class TattooSession implements ITattooSession {
       this._id = props.id;
       if (props.artist_id) this.artist_id = props.artist_id;
       if (props.status) this._status = props.status;
+      if (typeof props.canceled === 'boolean') this._canceled = props.canceled;
       if (props.currency) this._currency = props.currency;
       if (typeof props.observations === 'string') this._observations = props.observations;
       if (typeof props.booking_fee === 'number') this._booking_fee = props.booking_fee;
@@ -106,6 +110,9 @@ export default class TattooSession implements ITattooSession {
    public get status(): SessionStatus { return this._status; }
    public set status(value: SessionStatus) { this._status = value; }
 
+   public get canceled(): boolean { return this._canceled; }
+   public set canceled(value: boolean) { this._canceled = value; }
+
    public get price(): number { return this._price; }
    public set price(value: number) { this._price = value; }
 
@@ -126,6 +133,7 @@ export default class TattooSession implements ITattooSession {
          ends_at: this._ends_at,
          observations: this._observations,
          status: this._status,
+         canceled: this._canceled,
          price: this._price,
          currency: this._currency,
          booking_fee: this._booking_fee
@@ -142,9 +150,26 @@ export default class TattooSession implements ITattooSession {
          ends_at: this._ends_at,
          observations: this._observations,
          status: this._status,
+         canceled: this._canceled,
          price: this._price,
          currency: this._currency,
          booking_fee: this._booking_fee
       }
    }
+}
+
+export function sortSessionsByProximity(sessions: TattooSession[]): TattooSession[] {
+   const today = startOfDay(new Date()).getTime()
+
+   return [...sessions].sort((a, b) => {
+      const aStartsAt = a.starts_at.getTime()
+      const bStartsAt = b.starts_at.getTime()
+      const aIsPast = aStartsAt < today
+      const bIsPast = bStartsAt < today
+
+      if (aIsPast !== bIsPast) return aIsPast ? -1 : 1
+      if (aIsPast === true) return bStartsAt - aStartsAt
+
+      return aStartsAt - bStartsAt
+   })
 }

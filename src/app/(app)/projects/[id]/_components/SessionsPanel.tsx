@@ -11,7 +11,7 @@ import RenderModal from '@/components/RenderModal'
 import Loader from '@/components/ui/Loader'
 import SuccessCheckIcon from '@/components/ui/SuccessCheckIcon'
 import type { ArtistOption } from '@/domain/artist/Artist'
-import TattooSession, { SessionStatus } from '@/domain/TattooSession'
+import TattooSession, { SessionStatus, sortSessionsByProximity } from '@/domain/TattooSession'
 import { formatPrice } from '@/utils/utils'
 
 import SchedulePicker from '../../_components/SchedulePicker'
@@ -19,24 +19,23 @@ import SchedulePicker from '../../_components/SchedulePicker'
 interface Props {
    sessions: TattooSession[]
    artists: ArtistOption[]
+   pendingSessions?: TattooSession[]
+   addSessionError?: string
+   onAddSession?: () => void
 }
 
 const STATUS_STYLES: Record<SessionStatus, { label: string; className: string }> = {
    [SessionStatus.PENDING]: {
       label: 'Pendiente',
-      className: 'border-gray-500/40 bg-gray-500/10 text-gray-300'
+      className: 'border-gray-500/40 text-gray-300'
    },
    [SessionStatus.IN_PROGRESS]: {
       label: 'En progreso',
-      className: 'border-orange-400/40 bg-orange-400/10 text-orange-400'
+      className: 'border-orange-400/40 text-orange-400'
    },
-   [SessionStatus.FINISHED]: {
+   [SessionStatus.SUCCESS]: {
       label: 'Finalizado',
       className: 'text-green-400'
-   },
-   [SessionStatus.CANCELED]: {
-      label: 'Cancelado',
-      className: 'border-red-400/40 bg-red-400/10 text-red-400'
    }
 }
 
@@ -70,13 +69,16 @@ export default function SessionsPanel(props: Props) {
       }
    })
 
-   const orderedSessions = [...props.sessions].sort((a, b) => a.starts_at.getTime() - b.starts_at.getTime())
+   const pendingSessions = props.pendingSessions ?? []
+   const pendingSessionIds = new Set(pendingSessions.map((session) => session.id))
+
+   const orderedSessions = sortSessionsByProximity([...props.sessions, ...pendingSessions])
 
    const pickerSession = (pickerSessionId === null)
       ? undefined
       : props.sessions.find((session) => session.id === pickerSessionId)
 
-   const errorMessage = (() => {
+   const updateErrorMessage = (() => {
       if (updateMutation.isError !== true) return undefined
 
       if (updateMutation.error instanceof Error && updateMutation.error.name === 'session_time_conflict') {
@@ -86,10 +88,14 @@ export default function SessionsPanel(props: Props) {
       return 'Error inesperado al reprogramar la sesión'
    })()
 
+   const errorMessage = (props.addSessionError !== undefined)
+      ? props.addSessionError
+      : updateErrorMessage
+
    return (
       <section className='flex flex-col gap-4 rounded-md border border-gray-primary bg-black-secondary p-5'>
-         <header className='flex items-center justify-between gap-2'>
-            <div className='flex min-w-0 items-center gap-3'>
+         <header className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex min-w-0 flex-wrap items-center gap-3'>
                <h2 className='font-bold'>Sesiones</h2>
 
                {(errorMessage !== undefined) &&
@@ -97,23 +103,37 @@ export default function SessionsPanel(props: Props) {
                }
             </div>
 
-            <span className='text-xs text-gray-400'>
-               {props.sessions.length} en total
-            </span>
+            <div className='flex items-center justify-between gap-3 sm:justify-end'>
+               <span className='text-xs text-gray-400'>
+                  {orderedSessions.length} en total
+               </span>
+
+               {(props.onAddSession !== undefined) &&
+                  <button
+                     className='cursor-pointer text-sm text-nowrap text-gray-200 transition hover:opacity-90'
+                     onClick={props.onAddSession}
+                  >
+                     Añadir sesión
+                  </button>
+               }
+            </div>
          </header>
 
          {(orderedSessions.length === 0)
             ? <p className='text-sm text-white/50'>Este proyecto todavía no tiene sesiones.</p>
             : <ol className='flex flex-col gap-2'>
                {orderedSessions.map((session, index) => {
-                  const status = STATUS_STYLES[session.status]
+                  const status = (session.canceled === true)
+                     ? { label: 'Cancelado', className: 'border-red-400/40 text-red-400' }
+                     : STATUS_STYLES[session.status]
                   const remaining = session.price - session.booking_fee
                   const isUpdating = updateMutation.isPending === true && updateMutation.variables?.session.id === session.id
+                  const isPending = pendingSessionIds.has(session.id)
 
                   return (
                      <li
                         key={session.id}
-                        className='flex flex-col gap-3 rounded-lg border border-gray-primary bg-black-primary p-4 sm:flex-row sm:items-center sm:justify-between'
+                        className={'flex flex-col gap-3 rounded-lg border border-gray-primary bg-black-primary p-4 transition-opacity sm:flex-row sm:items-center sm:justify-between' + (isPending ? ' opacity-50' : '')}
                      >
                         <div className='flex min-w-0 items-start gap-3'>
                            <span className='flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-primary font-mono text-sm text-white/70'>
@@ -130,23 +150,29 @@ export default function SessionsPanel(props: Props) {
                                     {format(session.starts_at, 'HH:mm')} – {format(session.ends_at, 'HH:mm')}
                                  </p>
 
-                                 {(updatedSessionId === session.id) &&
+                                 {(isPending === true) &&
+                                    <Loader size='14px' className='border-white/30 border-t-white' />
+                                 }
+
+                                 {(isPending === false && updatedSessionId === session.id) &&
                                     <SuccessCheckIcon duration={3000} />
                                  }
 
-                                 {(isUpdating === true)
-                                    ? <Loader size='14px' className='border-white/30 border-t-white' />
-                                    : <button
-                                       type='button'
-                                       className='cursor-pointer text-sm text-white/70 transition-opacity hover:opacity-80'
-                                       onClick={() => {
-                                          updateMutation.reset()
-                                          setUpdatedSessionId(null)
-                                          setPickerSessionId(session.id)
-                                       }}
-                                    >
-                                       Reprogramar
-                                    </button>
+                                 {(isPending === false) &&
+                                    ((isUpdating === true)
+                                       ? <Loader size='14px' className='border-white/30 border-t-white' />
+                                       : <button
+                                          type='button'
+                                          className='cursor-pointer text-sm text-white/70 transition-opacity hover:opacity-80'
+                                          onClick={() => {
+                                             updateMutation.reset()
+                                             setUpdatedSessionId(null)
+                                             setPickerSessionId(session.id)
+                                          }}
+                                       >
+                                          Reprogramar
+                                       </button>
+                                    )
                                  }
                               </div>
 

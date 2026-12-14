@@ -173,21 +173,19 @@ begin
    -- Actualiza solo las sesiones no canceladas cuyo estado calculado sea distinto al actual.
    update public.sessions
    set status = case
-      -- Las sesiones canceladas conservan ese estado.
-      when status = 'CANCELED'::session_status then status
       -- Si la hora de fin ya pasó (o no hay fin y ya pasó el inicio), la sesión terminó.
-      when current_timestamp > coalesce(ends_at, starts_at) then 'FINISHED'::session_status
+      when current_timestamp > coalesce(ends_at, starts_at) then 'SUCCESS'::session_status
       -- Si la hora actual está dentro del rango, la sesión está en curso.
       when current_timestamp between starts_at and ends_at then 'IN_PROGRESS'::session_status
       -- Las sesiones futuras conservan su estado actual.
       else status
    end
    where
-      status is distinct from 'CANCELED'::session_status
+      canceled = false
       -- Evita escribir filas cuyo estado calculado ya coincide con el actual.
       and status is distinct from (
          case
-            when current_timestamp > coalesce(ends_at, starts_at) then 'FINISHED'::session_status
+            when current_timestamp > coalesce(ends_at, starts_at) then 'SUCCESS'::session_status
             when current_timestamp between starts_at and ends_at then 'IN_PROGRESS'::session_status
             else status
          end

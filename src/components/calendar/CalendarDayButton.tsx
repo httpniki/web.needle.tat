@@ -8,6 +8,7 @@ type Props = DayButtonProps & {
       session_start_at: Date
       session_end_at: Date
       session_status: SessionStatus
+      session_canceled: boolean
    }[]
 }
 
@@ -36,10 +37,10 @@ export default function CalendarDayButton(props: Props) {
                      <li key={session.session_start_at.toString()}
                         className={
                            'flex gap-1 2xl:gap-2 text-nowrap ellipsis w-full rounded-xs text-sm px-1 pt-0.5 items-center' +
-                           (session.session_status === SessionStatus.PENDING ? ' bg-gray-600' : '') +
-                           (session.session_status === SessionStatus.IN_PROGRESS ? ' bg-orange-700' : '') +
-                           (session.session_status === SessionStatus.CANCELED ? ' bg-red-800' : '') +
-                           (session.session_status === SessionStatus.FINISHED ? ' bg-green-900' : '')
+                           (session.session_canceled === true ? ' bg-red-800' : '') +
+                           (session.session_canceled === false && session.session_status === SessionStatus.PENDING ? ' bg-gray-600' : '') +
+                           (session.session_canceled === false && session.session_status === SessionStatus.IN_PROGRESS ? ' bg-orange-700' : '') +
+                           (session.session_canceled === false && session.session_status === SessionStatus.SUCCESS ? ' bg-green-900' : '')
                         }
                      >
                         <span className='text-start'>
@@ -65,10 +66,10 @@ export default function CalendarDayButton(props: Props) {
                         key={session.session_start_at.toString()}
                         className={
                            'size-2 rounded-full' +
-                           (session.session_status === SessionStatus.PENDING ? ' bg-gray-400' : '') +
-                           (session.session_status === SessionStatus.IN_PROGRESS ? ' bg-orange-600' : '') +
-                           (session.session_status === SessionStatus.FINISHED ? ' bg-green-400' : '') +
-                           (session.session_status === SessionStatus.CANCELED ? ' bg-red-800' : '')
+                           (session.session_canceled === true ? ' bg-red-800' : '') +
+                           (session.session_canceled === false && session.session_status === SessionStatus.PENDING ? ' bg-gray-400' : '') +
+                           (session.session_canceled === false && session.session_status === SessionStatus.IN_PROGRESS ? ' bg-orange-600' : '') +
+                           (session.session_canceled === false && session.session_status === SessionStatus.SUCCESS ? ' bg-green-400' : '')
                         }
                      />
                   )

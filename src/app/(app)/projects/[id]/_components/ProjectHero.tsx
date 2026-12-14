@@ -15,9 +15,9 @@ interface Props {
 }
 
 export default function ProjectHero(props: Props) {
-   const finishedCount = props.sessions.filter((session) => session.status === SessionStatus.FINISHED).length
+   const finishedCount = props.sessions.filter((session) => session.status === SessionStatus.SUCCESS && session.canceled === false).length
    const nextSession = props.sessions
-      .filter((session) => session.status === SessionStatus.PENDING)
+      .filter((session) => session.status === SessionStatus.PENDING && session.canceled === false)
       .sort((a, b) => a.starts_at.getTime() - b.starts_at.getTime())[0]
    const cover = props.project.references[0]?.url
 

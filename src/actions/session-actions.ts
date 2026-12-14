@@ -18,6 +18,7 @@ interface NewSession {
    booking_fee?: number
    price: number
    currency: 'EUR' | 'USD' | 'ARS'
+   canceled?: boolean
 }
 
 interface SessionModel {
@@ -29,6 +30,7 @@ interface SessionModel {
    observations: string
    booking_fee: number
    status: SessionStatus
+   canceled: boolean
    price: number
    currency: Currency
    created_at: string
@@ -81,7 +83,8 @@ export async function createSession(newSession: NewSession): Promise<TattooSessi
          observations: newSession.observations,
          price: newSession.price,
          currency: newSession.currency,
-         booking_fee: newSession.booking_fee
+         booking_fee: newSession.booking_fee,
+         canceled: newSession.canceled ?? false
       })
       .select<string, SessionModel>('*')
       .single()
@@ -99,6 +102,7 @@ export async function createSession(newSession: NewSession): Promise<TattooSessi
       ends_at: result.data.ends_at,
       observations: result.data.observations,
       status: result.data.status,
+      canceled: result.data.canceled,
       booking_fee: result.data.booking_fee,
       price: result.data.price,
       currency: result.data.currency
@@ -128,7 +132,6 @@ export async function hasSessionConflict(startsAt: Date, endsAt: Date, artistId:
       .eq('artist_id', artistId)
       .lt('starts_at', endsAt.toISOString()) // El inicio existente debe ser menor al nuevo fin
       .gt('ends_at', startsAt.toISOString()) // El fin existente debe ser mayor al nuevo inicio
-      .neq('status', 'CANCELED')
 
    if (excludeSessionId) query = query.neq('id', excludeSessionId)
 
@@ -148,6 +151,7 @@ export async function hasSessionConflict(startsAt: Date, endsAt: Date, artistId:
       booking_fee: session.booking_fee,
       observations: session.observations,
       status: session.status,
+      canceled: session.canceled,
       price: session.price,
       currency: session.currency
    }))
@@ -183,6 +187,7 @@ export default async function findSessionById(id: string): Promise<TattooSession
       ends_at: session.ends_at,
       observations: session.observations,
       status: session.status,
+      canceled: session.canceled,
       price: session.price,
       booking_fee: session.booking_fee,
       currency: session.currency
@@ -211,6 +216,7 @@ export async function findSessionsByProjectId(projectId: number): Promise<Tattoo
       ends_at: session.ends_at,
       observations: session.observations,
       status: session.status,
+      canceled: session.canceled,
       price: session.price,
       booking_fee: session.booking_fee,
       currency: session.currency
@@ -293,6 +299,7 @@ export async function updateSession(session: TattooSessionObject): Promise<Tatto
       ends_at: data.ends_at,
       observations: data.observations,
       status: data.status,
+      canceled: data.canceled,
       booking_fee: data.booking_fee,
       price: data.price,
       currency: data.currency

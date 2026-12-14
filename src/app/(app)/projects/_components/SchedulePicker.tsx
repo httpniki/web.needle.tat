@@ -12,6 +12,7 @@ interface Props {
    initialStartsAt?: Date
    initialEndsAt?: Date
    editingSessionId?: number
+   artistId?: string
    onClose?: () => void
 }
 
@@ -34,7 +35,7 @@ export default function SchedulePicker(props: Props) {
       return undefined
    }, [allProjects, props.editingSessionId])
 
-   const targetArtistId = editingSessionArtistId ?? artist?.id
+   const targetArtistId = editingSessionArtistId ?? props.artistId ?? artist?.id
 
    const { calendar } = useProjects({ artistId: targetArtistId })
 

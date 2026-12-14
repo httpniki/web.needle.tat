@@ -34,10 +34,15 @@ export default function CalendarPage() {
    const [view, setView] = useState<'Calendar' | 'Schedule'>('Calendar')
    const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null)
    const [mousePosition, setMousePosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 })
+   const [updatingSessionId, setUpdatingSessionId] = useState<number | null>(null)
    const [date, setDate] = useState<{ calendar: Date, schedule: Date }>({
       calendar: new Date(),
       schedule: new Date(),
    })
+
+   const contextMenuSession = (contextMenu?.session_id === undefined)
+      ? undefined
+      : findProject({ sessionId: contextMenu.session_id })?.sessions.find((session) => session.id === contextMenu.session_id)
 
    useEffect(() => {
       const onMouseMove = (event: MouseEvent) => {
@@ -96,12 +101,13 @@ export default function CalendarPage() {
                customer_name: customer.name,
                session_start_at: session.starts_at,
                session_end_at: ends_at,
-               session_status: session.status
+               session_status: session.status,
+               session_canceled: session.canceled
             })
          })
 
          return acc
-      }, [] as { customer_name: string, session_start_at: Date, session_end_at: Date, session_status: SessionStatus }[])
+      }, [] as { customer_name: string, session_start_at: Date, session_end_at: Date, session_status: SessionStatus, session_canceled: boolean }[])
 
       return s.sort((a, b) => a.session_start_at.getTime() - b.session_start_at.getTime())
    }
@@ -166,55 +172,43 @@ export default function CalendarPage() {
                      router.push(`/projects/${project_id}`)
                   }}
                >
-                  Modificar
+                  Ver proyecto
                </Button>
 
                <Button
+                  disabled={updatingSessionId === contextMenu.session_id}
                   onClick={async () => {
-                     const projectDomain = findProject({ sessionId: contextMenu.session_id })
-                     const project = projectDomain?.toObject()
-                     const session = project?.sessions.find((s) => s.id === contextMenu.session_id)
+                     if (!contextMenu.session_id) return toast.add({ title: 'Error', message: 'No se encontró la sesión', type: 'error' })
 
-                     if (!contextMenu.session_id) return toast.add({ title: 'Error', message: 'No se encontró la sesión ' + contextMenu.session_id, type: 'error' })
+                     const projectDomain = findProject({ sessionId: contextMenu.session_id })
                      if (!projectDomain) return toast.add({ title: 'Error', message: 'No se encontró el proyecto ' + contextMenu.session_id, type: 'error' })
-                     if (!project) return toast.add({ title: 'Error', message: 'No se encontró el proyecto ' + contextMenu.session_id, type: 'error' })
-                     if (!session) return toast.add({ title: 'Error', message: 'No se encontró la sesión ' + contextMenu.session_id, type: 'error' })
 
                      const customer = findCustomerByProjectId(projectDomain.id)
-
                      if (!customer) return toast.add({ title: 'Error', message: 'No se encontró el cliente del proyecto ' + projectDomain.id, type: 'error' })
 
-                     switch (session.status) {
-                        case SessionStatus.PENDING:
-                           session.status = SessionStatus.CANCELED
-                           break
-                        case SessionStatus.IN_PROGRESS:
-                           session.status = SessionStatus.FINISHED
-                           break
-                        case SessionStatus.FINISHED:
-                           session.status = SessionStatus.CANCELED
-                           break
-                        case SessionStatus.CANCELED:
-                           const now = new Date()
-                           const inProgress = (session.starts_at <= now && session.ends_at > now)
-                           const isPending = session.starts_at > now
+                     const project = projectDomain.toObject()
+                     const session = project.sessions.find((s) => s.id === contextMenu.session_id)
 
-                           if (inProgress) session.status = SessionStatus.IN_PROGRESS
-                           else if (isPending) session.status = SessionStatus.PENDING
-                           else session.status = SessionStatus.FINISHED
-                           break
-                     }
+                     if (!session) return toast.add({ title: 'Error', message: 'No se encontró la sesión ' + contextMenu.session_id, type: 'error' })
 
-                     await updateSession(session)
-                        .catch((error) => {
-                           if (error instanceof Error && error.name === 'no_changes') return
+                     session.canceled = session.canceled !== true
+                     setUpdatingSessionId(contextMenu.session_id)
+
+                     try {
+                        await updateSession(session)
+                        addProject(customer.id, project)
+                     } catch (error) {
+                        if (error instanceof Error && error.name === 'session_time_conflict') {
+                           toast.add({ title: 'Error', message: 'El horario seleccionado ya está ocupado', type: 'error' })
+                        } else {
                            toast.add({ title: 'Error', message: 'Error inesperado al actualizar la sesión', type: 'error' })
-                        })
-
-                     addProject(customer.id, project)
+                        }
+                     } finally {
+                        setUpdatingSessionId(null)
+                     }
                   }}
                >
-                  Cambiar estado
+                  {(contextMenuSession?.canceled === true) ? 'Restaurar sesión' : 'Cancelar sesión'}
                </Button>
             </ContextMenu>
          }

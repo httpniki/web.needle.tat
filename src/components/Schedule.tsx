@@ -27,7 +27,7 @@ interface Props {
    onSelectEnd?: (starts_at: Date, ends_at: Date) => void
    onRightClick?: (event: React.MouseEvent<HTMLButtonElement>, session_id: TattooSessionObject['id'], date: Date) => void
    sessions: ({
-      session: Pick<TattooSessionObject, 'id' | 'starts_at' | 'ends_at' | 'status' | 'price' | 'currency' | 'booking_fee'>
+      session: Pick<TattooSessionObject, 'id' | 'starts_at' | 'ends_at' | 'status' | 'canceled' | 'price' | 'currency' | 'booking_fee'>
       customer: Pick<CustomerObject, 'name' | 'username'>
       projectId: number
    })[]
@@ -266,6 +266,7 @@ export default function Schedule(props: Props) {
                            id: session.id,
                            projectId: rest.projectId,
                            status: session.status,
+                           canceled: session.canceled,
                            price: session.price,
                            bookingFee: session.booking_fee,
                            currency: session.currency,

@@ -14,7 +14,7 @@ import { useArtist } from '../../_context/ArtistContext'
 import { useProjects } from '../../_context/CustomersContext'
 import { useToast } from '../../_context/ToastContext'
 
-type SessionErrField = keyof Omit<ClassProperties<TattooSession>, 'id' | 'artist_id' | 'starts_at' | 'ends_at'> | 'date'
+type SessionErrField = keyof Omit<ClassProperties<TattooSession>, 'id' | 'artist_id' | 'starts_at' | 'ends_at' | 'canceled'> | 'date'
 
 const SESSION_ERR_FIELD_SET: Record<SessionErrField, boolean> = {
    booking_fee: true,
@@ -142,7 +142,7 @@ export function ProjectFormProvider({ children, starts_date, ends_date }: Projec
    function addSession(session: TattooSession) {
       setProjectState((current) => {
          const projectCopy = current.clone()
-         projectCopy.sessions.push(session)
+         projectCopy.sessions = [...projectCopy.sessions, session]
 
          return projectCopy
       })

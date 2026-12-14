@@ -1,7 +1,7 @@
 import { addHours } from 'date-fns'
 
 import TattooReference, { TattooReferenceObject } from './TattooReference'
-import TattooSession, { TattooSessionObject } from './TattooSession'
+import TattooSession, { sortSessionsByProximity, TattooSessionObject } from './TattooSession'
 
 export interface ITattooProject {
    id: number
@@ -52,7 +52,7 @@ export default class TattooProject implements ITattooProject {
       this._id = props.id;
       this._images = props.images;
       this._references = props.references;
-      this._sessions = props.sessions;
+      this._sessions = sortSessionsByProximity(props.sessions);
       this._projectName = props.projectName;
       this._bodyPart = props.bodyPart;
    }
@@ -73,7 +73,7 @@ export default class TattooProject implements ITattooProject {
    public set references(value: TattooReference[]) { this._references = value };
 
    public get sessions(): TattooSession[] { return this._sessions; }
-   public set sessions(value: TattooSession[]) { this._sessions = value.map((s) => s.clone()) }
+   public set sessions(value: TattooSession[]) { this._sessions = sortSessionsByProximity(value.map((s) => s.clone())) }
 
    public get observations(): string | undefined { return this._observations; }
    public set observations(value: string) { this._observations = value; }
