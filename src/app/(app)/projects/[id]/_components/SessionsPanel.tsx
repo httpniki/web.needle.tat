@@ -5,13 +5,16 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useState } from 'react'
 
-import { updateSession } from '@/actions/session-actions'
+import { deleteSession, updateSession } from '@/actions/session-actions'
+import DeleteSessionModal from '@/app/(app)/_components/DeleteSessionModal'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
+import { useToast } from '@/app/(app)/_context/ToastContext'
 import RenderModal from '@/components/RenderModal'
+import ContextMenu, { Button as ContextMenuButton } from '@/components/ui/ContextMenu'
 import Loader from '@/components/ui/Loader'
 import SuccessCheckIcon from '@/components/ui/SuccessCheckIcon'
 import type { ArtistOption } from '@/domain/artist/Artist'
-import TattooSession, { SessionStatus, sortSessionsByProximity } from '@/domain/TattooSession'
+import TattooSession, { SessionStatus, sortSessionsByProximity, TattooSessionObject } from '@/domain/TattooSession'
 import { formatPrice } from '@/utils/utils'
 
 import SchedulePicker from '../../_components/SchedulePicker'
@@ -42,9 +45,25 @@ const STATUS_STYLES: Record<SessionStatus, { label: string; className: string }>
 export default function SessionsPanel(props: Props) {
    const [pickerSessionId, setPickerSessionId] = useState<number | null>(null)
    const [updatedSessionId, setUpdatedSessionId] = useState<number | null>(null)
+   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, sessionId: number } | null>(null)
+   const [sessionToDelete, setSessionToDelete] = useState<TattooSession | null>(null)
 
    const { findProject, addProject } = useProjects()
    const { findCustomerByProjectId } = useCustomers()
+   const toast = useToast()
+
+   function replaceSession(session: TattooSessionObject) {
+      const project = findProject({ sessionId: session.id })
+      const customer = project ? findCustomerByProjectId(project.id) : undefined
+
+      if (project && customer) {
+         const projectCopy = project.clone()
+
+         projectCopy.sessions = projectCopy.sessions.map((item) => item.id === session.id ? new TattooSession(session) : item)
+
+         addProject(customer.id, projectCopy)
+      }
+   }
 
    const updateMutation = useMutation({
       mutationFn: async (params: { session: TattooSession; starts_at: Date; ends_at: Date }) =>
@@ -54,18 +73,44 @@ export default function SessionsPanel(props: Props) {
             ends_at: params.ends_at
          }),
       onSuccess: (session) => {
+         replaceSession(session)
+         setUpdatedSessionId(session.id)
+      }
+   })
+
+   const cancelMutation = useMutation({
+      mutationFn: async (session: TattooSession) => {
+         const sessionObject = session.toObject()
+         sessionObject.canceled = session.canceled !== true
+
+         return await updateSession(sessionObject)
+      },
+      onSuccess: (session) => {
+         replaceSession(session)
+      },
+      onError: (error) => {
+         toast.add({ title: 'Error', message: getUpdateErrorMessage(error), type: 'error' })
+      }
+   })
+
+   const deleteMutation = useMutation({
+      mutationFn: async (session: TattooSession) => await deleteSession(session.id),
+      onSuccess: (_, session) => {
          const project = findProject({ sessionId: session.id })
          const customer = project ? findCustomerByProjectId(project.id) : undefined
 
          if (project && customer) {
             const projectCopy = project.clone()
-
-            projectCopy.sessions = projectCopy.sessions.map((item) => item.id === session.id ? new TattooSession(session) : item)
+            projectCopy.sessions = projectCopy.sessions.filter((item) => item.id !== session.id)
 
             addProject(customer.id, projectCopy)
          }
 
-         setUpdatedSessionId(session.id)
+         setSessionToDelete(null)
+         toast.add({ title: 'Sesión eliminada', message: 'La sesión se eliminó correctamente', type: 'success' })
+      },
+      onError: (error) => {
+         toast.add({ title: 'Error', message: getDeleteErrorMessage(error), type: 'error' })
       }
    })
 
@@ -78,15 +123,17 @@ export default function SessionsPanel(props: Props) {
       ? undefined
       : props.sessions.find((session) => session.id === pickerSessionId)
 
-   const updateErrorMessage = (() => {
-      if (updateMutation.isError !== true) return undefined
+   const contextSession = (contextMenu === null)
+      ? undefined
+      : props.sessions.find((session) => session.id === contextMenu.sessionId)
 
-      if (updateMutation.error instanceof Error && updateMutation.error.name === 'session_time_conflict') {
-         return 'La hora seleccionada ya está ocupada'
-      }
+   const isContextActionPending = updateMutation.isPending === true
+      || cancelMutation.isPending === true
+      || deleteMutation.isPending === true
 
-      return 'Error inesperado al reprogramar la sesión'
-   })()
+   const updateErrorMessage = (updateMutation.isError === true)
+      ? getUpdateErrorMessage(updateMutation.error)
+      : undefined
 
    const errorMessage = (props.addSessionError !== undefined)
       ? props.addSessionError
@@ -134,6 +181,12 @@ export default function SessionsPanel(props: Props) {
                      <li
                         key={session.id}
                         className={'flex flex-col gap-3 rounded-lg border border-gray-primary bg-black-primary p-4 transition-opacity sm:flex-row sm:items-center sm:justify-between' + (isPending ? ' opacity-50' : '')}
+                        onContextMenu={(event) => {
+                           if (isPending === true) return
+
+                           event.preventDefault()
+                           setContextMenu({ x: event.clientX, y: event.clientY, sessionId: session.id })
+                        }}
                      >
                         <div className='flex min-w-0 items-start gap-3'>
                            <span className='flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-primary font-mono text-sm text-white/70'>
@@ -158,21 +211,8 @@ export default function SessionsPanel(props: Props) {
                                     <SuccessCheckIcon duration={3000} />
                                  }
 
-                                 {(isPending === false) &&
-                                    ((isUpdating === true)
-                                       ? <Loader size='14px' className='border-white/30 border-t-white' />
-                                       : <button
-                                          type='button'
-                                          className='cursor-pointer text-sm text-white/70 transition-opacity hover:opacity-80'
-                                          onClick={() => {
-                                             updateMutation.reset()
-                                             setUpdatedSessionId(null)
-                                             setPickerSessionId(session.id)
-                                          }}
-                                       >
-                                          Reprogramar
-                                       </button>
-                                    )
+                                 {(isPending === false && isUpdating === true) &&
+                                    <Loader size='14px' className='border-white/30 border-t-white' />
                                  }
                               </div>
 
@@ -201,6 +241,44 @@ export default function SessionsPanel(props: Props) {
             </ol>
          }
 
+         {(contextMenu !== null && contextSession !== undefined) &&
+            <ContextMenu
+               positionX={contextMenu.x}
+               positionY={contextMenu.y}
+               onClickOutside={() => setContextMenu(null)}
+            >
+               <ContextMenuButton
+                  disabled={isContextActionPending === true}
+                  onClick={() => {
+                     updateMutation.reset()
+                     setUpdatedSessionId(null)
+                     setPickerSessionId(contextSession.id)
+                     setContextMenu(null)
+                  }}
+               >
+                  Reprogramar
+               </ContextMenuButton>
+
+               <ContextMenuButton
+                  disabled={isContextActionPending === true}
+                  onClick={() => cancelMutation.mutate(contextSession)}
+               >
+                  {(contextSession.canceled === true) ? 'Restaurar sesión' : 'Cancelar sesión'}
+               </ContextMenuButton>
+
+               <ContextMenuButton
+                  disabled={isContextActionPending === true}
+                  className='text-red-400'
+                  onClick={() => {
+                     setSessionToDelete(contextSession)
+                     setContextMenu(null)
+                  }}
+               >
+                  Eliminar sesión
+               </ContextMenuButton>
+            </ContextMenu>
+         }
+
          {(pickerSession !== undefined) &&
             <RenderModal onClickOutside={() => setPickerSessionId(null)}>
                <SchedulePicker
@@ -215,6 +293,35 @@ export default function SessionsPanel(props: Props) {
                />
             </RenderModal>
          }
+
+         {(sessionToDelete !== null) &&
+            <DeleteSessionModal
+               session={sessionToDelete}
+               isDeleting={deleteMutation.isPending === true}
+               onClose={() => setSessionToDelete(null)}
+               onConfirm={() => deleteMutation.mutate(sessionToDelete)}
+            />
+         }
       </section>
    )
+}
+
+function getUpdateErrorMessage(error: unknown): string {
+   if (error instanceof Error && error.name === 'session_time_conflict') {
+      return 'La hora seleccionada ya está ocupada'
+   }
+
+   return 'Error inesperado al actualizar la sesión'
+}
+
+function getDeleteErrorMessage(error: unknown): string {
+   if (error instanceof Error && error.name === 'cannot_delete_last_session') {
+      return 'No se puede eliminar la única sesión del proyecto'
+   }
+
+   if (error instanceof Error && error.name === 'session_not_found') {
+      return 'Sesión no encontrada'
+   }
+
+   return 'Error inesperado al eliminar la sesión'
 }

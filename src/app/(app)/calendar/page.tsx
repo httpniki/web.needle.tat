@@ -4,8 +4,9 @@ import { isSameMonth } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { ComponentProps, useEffect, useState } from 'react'
 
-import { updateSession } from '@/actions/session-actions'
+import { deleteSession, updateSession } from '@/actions/session-actions'
 import { usePageHeader } from '@/app/(app)/_components/AppShell'
+import DeleteSessionModal from '@/app/(app)/_components/DeleteSessionModal'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import { useToast } from '@/app/(app)/_context/ToastContext'
 import Calendar from '@/components/Calendar'
@@ -35,6 +36,8 @@ export default function CalendarPage() {
    const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null)
    const [mousePosition, setMousePosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 })
    const [updatingSessionId, setUpdatingSessionId] = useState<number | null>(null)
+   const [sessionToDelete, setSessionToDelete] = useState<TattooSession | null>(null)
+   const [isDeleting, setIsDeleting] = useState(false)
    const [date, setDate] = useState<{ calendar: Date, schedule: Date }>({
       calendar: new Date(),
       schedule: new Date(),
@@ -110,6 +113,49 @@ export default function CalendarPage() {
       }, [] as { customer_name: string, session_start_at: Date, session_end_at: Date, session_status: SessionStatus, session_canceled: boolean }[])
 
       return s.sort((a, b) => a.session_start_at.getTime() - b.session_start_at.getTime())
+   }
+
+   async function handleDeleteSession(session: TattooSession) {
+      const projectDomain = findProject({ sessionId: session.id })
+
+      if (!projectDomain) {
+         toast.add({ title: 'Error', message: 'No se encontró el proyecto de la sesión', type: 'error' })
+         return
+      }
+
+      const customer = findCustomerByProjectId(projectDomain.id)
+
+      if (!customer) {
+         toast.add({ title: 'Error', message: 'No se encontró el cliente del proyecto', type: 'error' })
+         return
+      }
+
+      setIsDeleting(true)
+
+      try {
+         await deleteSession(session.id)
+
+         const project = projectDomain.clone()
+         project.sessions = project.sessions.filter((item) => item.id !== session.id)
+
+         addProject(customer.id, project)
+         setSessionToDelete(null)
+         toast.add({ title: 'Sesión eliminada', message: 'La sesión se eliminó correctamente', type: 'success' })
+      } catch (error) {
+         if (error instanceof Error && error.name === 'cannot_delete_last_session') {
+            toast.add({ title: 'Error', message: 'No se puede eliminar la única sesión del proyecto', type: 'error' })
+            return
+         }
+
+         if (error instanceof Error && error.name === 'session_not_found') {
+            toast.add({ title: 'Error', message: 'Sesión no encontrada', type: 'error' })
+            return
+         }
+
+         toast.add({ title: 'Error', message: 'Error inesperado al eliminar la sesión', type: 'error' })
+      } finally {
+         setIsDeleting(false)
+      }
    }
 
    return (
@@ -210,7 +256,34 @@ export default function CalendarPage() {
                >
                   {(contextMenuSession?.canceled === true) ? 'Restaurar sesión' : 'Cancelar sesión'}
                </Button>
+
+               <Button
+                  className='text-red-400'
+                  disabled={isDeleting === true || contextMenuSession === undefined}
+                  onClick={() => {
+                     if (contextMenuSession === undefined) return
+
+                     setSessionToDelete(contextMenuSession)
+                     setContextMenu(null)
+                  }}
+               >
+                  Eliminar sesión
+               </Button>
             </ContextMenu>
+         }
+
+         {(sessionToDelete !== null) &&
+            <DeleteSessionModal
+               session={sessionToDelete}
+               isDeleting={isDeleting === true}
+               onClose={() => {
+                  if (isDeleting === true) return
+                  setSessionToDelete(null)
+               }}
+               onConfirm={() => {
+                  void handleDeleteSession(sessionToDelete)
+               }}
+            />
          }
 
          <div className={'flex-1' + (view === 'Calendar' ? ' flex' : ' size-full max-h-124 max-w-124 hidden xl:flex')}>
