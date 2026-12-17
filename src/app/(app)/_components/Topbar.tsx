@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import AccountModal from './AccountModal'
 
 export interface AccountSummary {
+   id: string
    email: string
    role: string
 }
@@ -89,6 +90,7 @@ export default function Topbar({ hidden, title, account, onToggle }: TopbarProps
                   y: isAccountOpen.positionY,
                   x: 0
                }}
+               id={account.id}
                email={account.email}
                role={account.role}
                onClose={() => setIsAccountOpen((prev) => ({ ...prev, render: false }))}

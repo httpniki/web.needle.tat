@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef } from 'react'
 
@@ -6,6 +7,7 @@ import RenderModal from '@/components/RenderModal'
 import Button from '@/components/ui/buttons/Button'
 
 interface Props {
+   id: string
    email: string
    role: string
    onClose: () => void
@@ -15,7 +17,7 @@ interface Props {
    }
 }
 
-export default function AccountModal({ email, role, onClose, position }: Props) {
+export default function AccountModal({ id, email, role, onClose, position }: Props) {
    const ref = useRef<HTMLDivElement | null>(null)
    const router = useRouter()
 
@@ -63,6 +65,18 @@ export default function AccountModal({ email, role, onClose, position }: Props) 
             </div>
 
             <footer className='flex flex-col gap-2 border-t border-gray-primary p-4 md:border-0 md:px-6 md:pb-6'>
+               <Link
+                  href={`/artists/${id}`}
+                  className='flex w-full items-center justify-center gap-2 rounded-md border border-gray-primary px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-gray-primary hover:text-white'
+                  onClick={onClose}
+               >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" width="16" height="16">
+                     <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0" />
+                  </svg>
+
+                  Mi perfil
+               </Link>
+
                <Button
                   className='flex w-full items-center justify-center gap-2'
                   variant='outline'

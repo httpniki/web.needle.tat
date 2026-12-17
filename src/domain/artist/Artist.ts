@@ -27,6 +27,27 @@ export interface ArtistOption {
    role: ArtistRole
 }
 
+export interface ArtistProfileProjectObject {
+   id: number
+   projectName: string
+   bodyPart: string
+   images: string[]
+   references: string[]
+   sessionsCount: number
+   completedSessionsCount: number
+}
+
+export interface ArtistProfileObject {
+   id: string
+   email: string
+   role: ArtistRole
+   invitationStatus: ArtistInvitationStatus
+   projects: ArtistProfileProjectObject[]
+   projectsCount: number
+   completedSessionsCount: number
+   nextSessionDate: Date | null
+}
+
 interface ArtistConstructor {
    id?: string
    email: string

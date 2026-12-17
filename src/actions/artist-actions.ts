@@ -3,7 +3,13 @@
 import type { User } from '@supabase/supabase-js'
 import { headers } from 'next/headers'
 
-import type { ArtistInvitationStatus, ArtistObject, ArtistOption } from '@/domain/artist/Artist'
+import type {
+   ArtistInvitationStatus,
+   ArtistObject,
+   ArtistOption,
+   ArtistProfileObject,
+   ArtistProfileProjectObject
+} from '@/domain/artist/Artist'
 import { requireArtist } from '@/lib/auth'
 import { hasAppAccess, isArtistRole } from '@/lib/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -50,6 +56,108 @@ export async function getArtistOptions(): Promise<ArtistOption[]> {
 
          return a.email.localeCompare(b.email)
       })
+}
+
+interface ArtistSessionRow {
+   id: number
+   project_id: number
+   status: string
+   canceled: boolean
+   starts_at: string
+}
+
+interface ArtistProjectRow {
+   id: number
+   project_name: string
+   body_part: string
+   images: string[]
+   references: string[]
+}
+
+export async function getPublicArtistProfile(id: string): Promise<ArtistProfileObject> {
+   await requireArtist()
+
+   const artistId = id.trim()
+
+   if (!artistId) {
+      const err = new ActionException('Artista no encontrado')
+      err.name = 'artist_not_found'
+      throw err
+   }
+
+   const admin = createAdminClient()
+   const { data: userData, error: userError } = await admin.auth.admin.getUserById(artistId)
+
+   if (userError || !userData.user || !hasAppAccess(userData.user.app_metadata.role) || !userData.user.email) {
+      const err = new ActionException('Artista no encontrado')
+      err.name = 'artist_not_found'
+      err.data = { id: artistId }
+      throw err
+   }
+
+   const artist = toArtistObject(userData.user)
+
+   const { data: sessionsData, error: sessionsError } = await admin
+      .from('sessions')
+      .select<string, ArtistSessionRow>('id, project_id, status, canceled, starts_at')
+      .eq('artist_id', artistId)
+
+   if (sessionsError) {
+      const err = new ActionException('Error inesperado al obtener las sesiones del artista')
+      err.name = 'unexpected_error'
+      throw err
+   }
+
+   const sessions = sessionsData ?? []
+   const projectIds = [...new Set(sessions.map((session) => session.project_id))]
+
+   let projectRows: ArtistProjectRow[] = []
+
+   if (projectIds.length > 0) {
+      const { data: projectsData, error: projectsError } = await admin
+         .from('projects')
+         .select<string, ArtistProjectRow>('id, project_name, body_part, images, references')
+         .in('id', projectIds)
+         .order('id', { ascending: false })
+
+      if (projectsError) {
+         const err = new ActionException('Error inesperado al obtener los proyectos del artista')
+         err.name = 'unexpected_error'
+         throw err
+      }
+
+      projectRows = projectsData ?? []
+   }
+
+   const projects: ArtistProfileProjectObject[] = projectRows.map((project) => {
+      const projectSessions = sessions.filter((session) => session.project_id === project.id)
+
+      return {
+         id: project.id,
+         projectName: project.project_name,
+         bodyPart: project.body_part,
+         images: project.images ?? [],
+         references: project.references ?? [],
+         sessionsCount: projectSessions.length,
+         completedSessionsCount: projectSessions.filter((session) => session.status === 'SUCCESS' && session.canceled === false).length
+      }
+   })
+
+   const now = Date.now()
+   const nextSession = sessions
+      .filter((session) => session.status === 'PENDING' && session.canceled === false && new Date(session.starts_at).getTime() >= now)
+      .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0]
+
+   return {
+      id: artist.id,
+      email: artist.email,
+      role: artist.role,
+      invitationStatus: artist.invitationStatus,
+      projects,
+      projectsCount: projects.length,
+      completedSessionsCount: sessions.filter((session) => session.status === 'SUCCESS' && session.canceled === false).length,
+      nextSessionDate: nextSession ? new Date(nextSession.starts_at) : null
+   }
 }
 
 export async function createArtist(email: string): Promise<ArtistObject> {

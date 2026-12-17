@@ -16,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
    return (
       <AppShell
          account={{
+            id: user.id,
             email: user.email ?? 'Sin email',
             role: String(user.app_metadata.role ?? 'Sin rol')
          }}
