@@ -8,7 +8,6 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
 import { updateCustomer } from '@/actions/customer-actions'
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useCustomers } from '@/app/(app)/_context/CustomersContext'
 import BlackListBadge from '@/components/customer/BlackListBadge'
 import ErrorIcon from '@/components/ui/ErrorIcon'
@@ -36,8 +35,6 @@ export default function CustomerPage() {
          return await updateCustomer(customerObject.id, customerObject)
       }
    })
-
-   usePageHeader(customer?.name || 'Cliente')
 
    if (params.customerId === undefined) return <CustomerNotFound />
    if (!customer) return <CustomerNotFound />

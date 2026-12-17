@@ -3,7 +3,6 @@
 import { useState } from 'react'
 
 import { createArtist, deleteArtist, resendArtistInvitation, updateArtist } from '@/actions/artist-actions'
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useToast } from '@/app/(app)/_context/ToastContext'
 import Button from '@/components/ui/buttons/Button'
 import Artist, { type ArtistObject } from '@/domain/artist/Artist'
@@ -19,7 +18,6 @@ interface Props {
 }
 
 export default function ArtistsPageClient({ initialArtists, canManage, initialError }: Props) {
-   usePageHeader('Artistas')
    const toast = useToast()
 
    const [artists, setArtists] = useState<Artist[]>(() => initialArtists.map((artist) => new Artist(artist)))
@@ -79,6 +77,7 @@ export default function ArtistsPageClient({ initialArtists, canManage, initialEr
          const updatedArtist = await resendArtistInvitation(artist.id)
 
          setArtists((current) => current.map((item) => item.id === artist.id ? new Artist(updatedArtist) : item))
+
          toast.add({
             title: 'Invitación reenviada',
             message: `Se envió una nueva invitación a ${artist.email}.`,

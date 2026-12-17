@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { ComponentProps, useEffect, useState } from 'react'
 
 import { deleteSession, updateSession } from '@/actions/session-actions'
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import DeleteSessionModal from '@/app/(app)/_components/DeleteSessionModal'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import { useToast } from '@/app/(app)/_context/ToastContext'
@@ -24,8 +23,6 @@ interface ContextMenu {
 
 export default function CalendarPage() {
    const artist = useArtist()
-
-   usePageHeader('Calendario')
 
    const { projects, calendar, addProject, findProject } = useProjects({ artistId: artist?.id ?? '' })
    const { findCustomerByProjectId } = useCustomers()

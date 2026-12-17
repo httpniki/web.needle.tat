@@ -7,7 +7,6 @@ import { useRef, useState } from 'react'
 import { getArtistOptions } from '@/actions/artist-actions'
 import { updateProject } from '@/actions/project-actions'
 import { createSession } from '@/actions/session-actions'
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import TattooSession from '@/domain/TattooSession'
 
@@ -38,8 +37,6 @@ export default function ProjectDetailPage() {
       : findProject({ projectId })
 
    const customer = project ? findCustomerByProjectId(project.id) : undefined
-
-   usePageHeader(project?.projectName || 'Proyecto')
 
    const [isAddSessionOpen, setIsAddSessionOpen] = useState<boolean>(false)
    const [pendingSessions, setPendingSessions] = useState<TattooSession[]>([])

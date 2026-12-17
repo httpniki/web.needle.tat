@@ -11,14 +11,19 @@ export interface AccountSummary {
    role: string
 }
 
+export interface PathItem {
+   label: string
+   href: string
+}
+
 interface TopbarProps {
    hidden: boolean
-   title: string
+   path: PathItem[]
    account: AccountSummary
    onToggle: () => void
 }
 
-export default function Topbar({ hidden, title, account, onToggle }: TopbarProps) {
+export default function Topbar({ hidden, path, account, onToggle }: TopbarProps) {
    const topbarRef = useRef<HTMLDivElement | null>(null)
    const [isAccountOpen, setIsAccountOpen] = useState({
       render: false,
@@ -69,9 +74,24 @@ export default function Topbar({ hidden, title, account, onToggle }: TopbarProps
             </svg>
          </button>
 
-         <span className='hidden min-w-0 truncate pl-4 font-semibold md:block'>
-            {title}
-         </span>
+         {(path.length > 0) &&
+            <nav className='hidden min-w-0 items-center truncate pl-4 text-sm font-bold md:flex'>
+               {path.map((item, index) => (
+                  <span key={`${item.href}-${index}`} className='flex'>
+                     {(index > 0) && <span className='px-2.5 text-white/80'>{'>'}</span>}
+
+                     <Link href={item.href} aria-label={item.label} className='inline-flex items-center transition-opacity hover:opacity-80'>
+                        {(item.href === '/')
+                           ? <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" width="1.4em" height="1.4em" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                           </svg>
+                           : item.label
+                        }
+                     </Link>
+                  </span>
+               ))}
+            </nav>
+         }
 
          <button
             type='button'

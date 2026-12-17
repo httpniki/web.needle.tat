@@ -3,7 +3,6 @@
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import SearchBar from '@/components/ui/SearchBar'
 
@@ -11,8 +10,6 @@ import { useArtist } from '../../_context/ArtistContext'
 
 export default function ProjectsView() {
    const artist = useArtist()
-   usePageHeader('Proyectos')
-
    const { findCustomerByProjectId } = useCustomers()
    const { projects } = useProjects({ artistId: artist?.id ?? '' })
    const router = useRouter()

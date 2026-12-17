@@ -3,14 +3,11 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useCustomers, useProjects } from '@/app/(app)/_context/CustomersContext'
 import SearchBar from '@/components/ui/SearchBar'
 import CustomerDomain from '@/domain/Customer'
 
 export default function CustomerPage() {
-   usePageHeader('Clientes')
-
    const projectStore = useProjects()
    const customersStore = useCustomers()
    const [query, setQuery] = useState('')

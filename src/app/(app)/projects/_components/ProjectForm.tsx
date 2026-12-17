@@ -11,7 +11,6 @@ import type { ArtistOption } from '@/domain/artist/Artist'
 import CustomerDomain from '@/domain/Customer'
 import type { TattooSessionObject } from '@/domain/TattooSession'
 
-import { usePageHeader } from '../../_components/AppShell'
 import { useArtist } from '../../_context/ArtistContext'
 import { useCustomers, useProjects } from '../../_context/CustomersContext'
 import { useToast } from '../../_context/ToastContext'
@@ -27,8 +26,6 @@ interface Props {
 }
 
 export default function ProjectForm(props: Props) {
-   usePageHeader('Nuevo proyecto')
-
    const artist = useArtist()
    const store = useCreateProject()
 

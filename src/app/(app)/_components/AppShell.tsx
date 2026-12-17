@@ -1,18 +1,42 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { type ReadonlyURLSearchParams, usePathname, useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 
 import Navbar from './Navbar'
-import Topbar, { type AccountSummary } from './Topbar'
-
-interface AppShellContextValue {
-   title: string
-   setTitle: (title: string) => void
-}
-
-const AppShellContext = createContext<AppShellContextValue | null>(null)
+import Topbar, { type AccountSummary, type PathItem } from './Topbar'
 
 const NAVBAR_HIDDEN_KEY = 'navbar-hidden'
+
+function getPathItems(pathname: string, searchParams: ReadonlyURLSearchParams): PathItem[] {
+   if (pathname === '/') return []
+
+   const rawSegments = pathname.split('/').filter((segment) => segment !== '')
+   const items: PathItem[] = [{ label: 'inicio', href: '/' }]
+
+   rawSegments.forEach((rawSegment, index) => {
+      items.push({
+         label: decodeURIComponent(rawSegment),
+         href: `/${rawSegments.slice(0, index + 1).join('/')}`
+      })
+   })
+
+   const activeQueryEntries = [...searchParams.entries()]
+      .filter(([, value]) => value !== '' && value !== 'false')
+
+   activeQueryEntries.forEach(([key], index) => {
+      const cumulativeQuery = new URLSearchParams(activeQueryEntries.slice(0, index + 1)).toString()
+      const basePath = rawSegments.length === 0 ? '/' : pathname
+      const separator = basePath.includes('?') ? '&' : '?'
+
+      items.push({
+         label: key,
+         href: `${basePath}${separator}${cumulativeQuery}`
+      })
+   })
+
+   return items
+}
 
 interface AppShellProps {
    children: React.ReactNode
@@ -21,7 +45,9 @@ interface AppShellProps {
 
 export default function AppShell({ children, account }: AppShellProps) {
    const [hidden, setHidden] = useState(false)
-   const [title, setTitle] = useState('')
+   const pathname = usePathname()
+   const searchParams = useSearchParams()
+   const path = getPathItems(pathname, searchParams)
 
    useEffect(() => {
       const stored = localStorage.getItem(NAVBAR_HIDDEN_KEY)
@@ -39,28 +65,16 @@ export default function AppShell({ children, account }: AppShellProps) {
    }
 
    return (
-      <AppShellContext.Provider value={{ title, setTitle }}>
-         <div className='flex min-h-0 flex-1 flex-col-reverse bg-black-primary md:flex-row'>
-            <Navbar hidden={hidden} isOwner={account.role === 'owner'} />
+      <div className='flex min-h-0 flex-1 flex-col-reverse bg-black-primary md:flex-row'>
+         <Navbar hidden={hidden} isOwner={account.role === 'owner'} />
 
-            <div className='flex min-h-0 min-w-0 flex-1 flex-col bg-black-primary'>
-               <Topbar hidden={hidden} title={title} account={account} onToggle={toggleNavbar} />
+         <div className='flex min-h-0 min-w-0 flex-1 flex-col bg-black-primary'>
+            <Topbar hidden={hidden} path={path} account={account} onToggle={toggleNavbar} />
 
-               <div className='relative flex min-h-0 min-w-0 flex-1 overflow-y-auto'>
-                  {children}
-               </div>
+            <div className='relative flex min-h-0 min-w-0 flex-1 overflow-y-auto'>
+               {children}
             </div>
          </div>
-      </AppShellContext.Provider>
+      </div>
    )
-}
-
-export function usePageHeader(title: string) {
-   const context = useContext(AppShellContext)
-
-   if (!context) throw new Error('AppShellContext not found')
-
-   useEffect(() => {
-      context.setTitle(title)
-   }, [context.setTitle, title])
 }

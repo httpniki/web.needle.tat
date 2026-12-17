@@ -1,12 +1,8 @@
 'use client'
 
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
-
 import Appointments from './_components/AppointmentList'
 
 export default function AppointmentsPage() {
-   usePageHeader('Turnos')
-
    return (
       <main className='flex w-full flex-col gap-4 p-4 md:px-8'>
          <header className='mt-4 flex items-start justify-between gap-4'>

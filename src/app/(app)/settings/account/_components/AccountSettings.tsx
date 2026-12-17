@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useState } from 'react'
 
 import { changePassword, type ChangePasswordState } from '@/actions/auth-actions'
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useToast } from '@/app/(app)/_context/ToastContext'
 import RenderModal from '@/components/RenderModal'
 import Button from '@/components/ui/buttons/Button'
@@ -18,8 +17,6 @@ interface Props {
 }
 
 export default function AccountSettings({ email }: Props) {
-   usePageHeader('Cuenta')
-
    const [isModalOpen, setIsModalOpen] = useState(false)
    const { add } = useToast()
 

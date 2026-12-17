@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { createProduct, createProductType, decreaseProductStock, deleteProduct, increaseProductStock, updateProduct } from '@/actions/inventory-actions'
-import { usePageHeader } from '@/app/(app)/_components/AppShell'
 import { useInventory } from '@/app/(app)/_context/InventoryContext'
 import { useToast } from '@/app/(app)/_context/ToastContext'
 import Button from '@/components/ui/buttons/Button'
@@ -17,7 +16,6 @@ import ProductForm from './_components/ProductForm'
 import SortProductsModal, { ProductSortField, SortDirection } from './_components/SortProductsModal'
 
 export default function InventoryPage() {
-   usePageHeader('Stock')
    const inventoryStore = useInventory()
    const toast = useToast()
 
