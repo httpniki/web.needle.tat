@@ -1,8 +1,12 @@
+'use client'
+
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import Link from 'next/link'
 
 import type Customer from '@/domain/Customer'
+
+import CustomerContextMenu from './CustomerContextMenu'
 
 interface Props {
    customer: Customer
@@ -14,12 +18,16 @@ export default function CustomerPanel({ customer }: Props) {
          <header className='flex items-center justify-between gap-2'>
             <h2 className='font-bold'>Cliente</h2>
 
-            <Link
-               href={`/customers/${customer.id}`}
-               className='text-sm text-gray-400 transition-opacity hover:opacity-80'
-            >
-               Ver perfil
-            </Link>
+            <div className='flex items-center gap-3'>
+               <Link
+                  href={`/customers/${customer.id}`}
+                  className='text-sm text-gray-400 transition-opacity hover:opacity-80'
+               >
+                  Ver perfil
+               </Link>
+
+               <CustomerContextMenu customer={customer} />
+            </div>
          </header>
 
          <dl className='flex flex-col gap-3 text-sm'>
