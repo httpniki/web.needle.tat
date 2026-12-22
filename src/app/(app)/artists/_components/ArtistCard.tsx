@@ -1,4 +1,4 @@
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 import Loader from '@/components/ui/Loader'
 import Artist from '@/domain/artist/Artist'
@@ -15,13 +15,9 @@ interface Props {
 
 export default function ArtistCard({ artist, canManage, isDeleting, isResending, onEdit, onDelete, onResend }: Props) {
    const isBusy = isDeleting || isResending
-   const router = useRouter()
 
    return (
-      <article
-         onClick={() => router.push(`/artists/${artist.id}`)}
-         className='flex size-full cursor-pointer items-center justify-between gap-4 rounded-md border border-gray-primary bg-black-secondary p-4 shadow-lg  transition-opacity hover:opacity-80'
-      >
+      <article className='flex size-full items-center justify-between gap-4 rounded-md border border-gray-primary bg-black-secondary p-4 shadow-lg transition-opacity hover:opacity-80'>
          <p className='size-min rounded-full border border-gray-primary p-2 text-white'>
             <svg width="1.4em" height="1.4em" viewBox="0 0 24 24" fill="currentColor">
                <path d="M12 4C10.3431 4 9 5.34315 9 7C9 8.65685 10.3431 10 12 10C13.6569 10 15 8.65685 15 7C15 5.34315 13.6569 4 12 4ZM7 7C7 4.23858 9.23858 2 12 2C14.7614 2 17 4.23858 17 7C17 9.76142 14.7614 12 12 12C9.23858 12 7 9.76142 7 7ZM12.0001 15C8.3441 15 5.5 17.7501 5.5 20.9999C5.5 21.5522 5.05228 21.9999 4.5 21.9999C3.94772 21.9999 3.5 21.5522 3.5 20.9999C3.5 16.5178 7.37176 13 12.0001 13C16.6283 13 20.5 16.5179 20.5 20.9999C20.5 21.5522 20.0523 21.9999 19.5 21.9999C18.9477 21.9999 18.5 21.5522 18.5 20.9999C18.5 17.7502 15.656 15 12.0001 15Z" fill="currentColor" />
@@ -30,9 +26,12 @@ export default function ArtistCard({ artist, canManage, isDeleting, isResending,
 
          <div className='flex w-full min-w-0 flex-col'>
             <section className='flex h-min w-full min-w-0 items-center justify-between gap-2'>
-               <p className='h-min w-full truncate text-sm font-semibold text-white'>
+               <Link
+                  href={`/artists/${artist.id}`}
+                  className='h-min w-full cursor-pointer truncate text-sm font-semibold text-white'
+               >
                   {artist.email}
-               </p>
+               </Link>
 
                {(canManage === true) &&
                   <div className='flex shrink-0 items-center gap-1.5'>
