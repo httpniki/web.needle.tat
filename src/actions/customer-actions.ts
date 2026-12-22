@@ -192,6 +192,32 @@ export async function getCustomers(): Promise<CustomerObject[]> {
    })))
 }
 
+export async function deleteCustomer(id: number): Promise<void> {
+   await requireOwner()
+
+   const db = createClient(await cookies())
+
+   const results = await db
+      .from('customers')
+      .delete()
+      .eq('id', id)
+      .select('id')
+
+   if (results.error) {
+      const err = new ActionException('Error inesperado al eliminar el cliente')
+      err.name = 'unexpected_error'
+      err.data = { id: String(id) }
+      throw err
+   }
+
+   if (results.data.length === 0) {
+      const err = new ActionException('Cliente no encontrado')
+      err.name = 'customer_not_found'
+      err.data = { id: String(id) }
+      throw err
+   }
+}
+
 export async function updateCustomer(id: number, body: CustomerObject): Promise<CustomerObject> {
    await requireArtist()
 
@@ -280,4 +306,16 @@ export async function updateCustomer(id: number, body: CustomerObject): Promise<
       blacklist: results.data[0].blacklist,
       created_at: new Date(results.data[0].created_at)
    }
+}
+
+async function requireOwner() {
+   const artist = await requireArtist()
+
+   if (artist.app_metadata.role !== 'owner') {
+      const err = new ActionException('Solo el owner puede eliminar clientes')
+      err.name = 'forbidden'
+      throw err
+   }
+
+   return artist
 }

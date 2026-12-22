@@ -1,22 +1,47 @@
 'use client'
 
+import { useMutation } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { deleteCustomer } from '@/actions/customer-actions'
 import { useArtist } from '@/app/(app)/_context/ArtistContext'
+import { useCustomers } from '@/app/(app)/_context/CustomersContext'
+import { useToast } from '@/app/(app)/_context/ToastContext'
 import ContextMenu, { Button as ContextMenuButton } from '@/components/ui/ContextMenu'
 import type Customer from '@/domain/Customer'
 import { buildEmailComposeUrl } from '@/lib/email-compose'
 
+import DeleteCustomerConfirmation from './DeleteCustomerConfirmation'
+
 interface Props {
-   customer: Pick<Customer, 'name' | 'phone_number' | 'email'>
+   customer: Pick<Customer, 'id' | 'name' | 'phone_number' | 'email'>
 }
 
 export default function CustomerContextMenu({ customer }: Props) {
    const artist = useArtist()
+   const customersStore = useCustomers()
+   const toast = useToast()
+   const router = useRouter()
    const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
+   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
    const phoneNumber = customer.phone_number.replace(/\D/g, '')
    const customerEmail = customer.email?.trim()
    const hasEmail = customerEmail !== undefined && customerEmail !== ''
+   const isOwner = artist?.app_metadata.role === 'owner'
+
+   const deleteMutation = useMutation({
+      mutationFn: async () => await deleteCustomer(customer.id),
+      onSuccess: () => {
+         customersStore.setCustomers(customersStore.customers.filter((item) => item.id !== customer.id))
+         setIsDeleteModalOpen(false)
+         router.push('/customers')
+      },
+      onError: (error) => {
+         if (error instanceof Error && error.message) toast.add({ title: 'Error', message: error.message, type: 'error' })
+         else toast.add({ title: 'Error', message: 'No se pudo eliminar el cliente.', type: 'error' })
+      }
+   })
 
    function handleOpenMenu(event: React.MouseEvent<HTMLButtonElement>) {
       const rect = event.currentTarget.getBoundingClientRect()
@@ -52,6 +77,17 @@ export default function CustomerContextMenu({ customer }: Props) {
       }
 
       window.open(emailUrl, '_blank', 'noopener,noreferrer')
+   }
+
+   function handleOpenDeleteModal() {
+      setMenuPosition(null)
+      setIsDeleteModalOpen(true)
+   }
+
+   function handleDeleteCustomer() {
+      if (deleteMutation.isPending === true) return
+
+      deleteMutation.mutate()
    }
 
    return (
@@ -97,7 +133,35 @@ export default function CustomerContextMenu({ customer }: Props) {
                      Enviar email
                   </ContextMenuButton>
                }
+
+               {(isOwner === true) &&
+                  <ContextMenuButton
+                     className='flex items-center gap-2 text-red-500'
+                     onClick={handleOpenDeleteModal}
+                  >
+                     <svg xmlns="http://www.w3.org/2000/svg" width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <path d="M10 11v6" />
+                        <path d="M14 11v6" />
+                     </svg>
+
+                     Eliminar cliente
+                  </ContextMenuButton>
+               }
             </ContextMenu>
+         }
+
+         {(isDeleteModalOpen === true) &&
+            <DeleteCustomerConfirmation
+               customer={customer}
+               isDeleting={deleteMutation.isPending === true}
+               onClose={() => {
+                  if (deleteMutation.isPending === false) setIsDeleteModalOpen(false)
+               }}
+               onConfirm={handleDeleteCustomer}
+            />
          }
       </>
    )
