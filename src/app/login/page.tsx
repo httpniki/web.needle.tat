@@ -31,6 +31,12 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
                   La invitación no es válida o expiró.
                </p>
             }
+
+            {(error === 'banned') &&
+               <p role='alert' className='rounded-sm border border-red-500/30 p-3 text-center text-sm text-red-400'>
+                  Tu cuenta está suspendida y no tiene acceso a la aplicación.
+               </p>
+            }
          </section>
       </main>
    )

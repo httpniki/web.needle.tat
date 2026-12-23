@@ -26,7 +26,9 @@ export default function SessionArtist(props: Props) {
             }
 
             {props.artists.map((option) => (
-               <option key={option.id} value={option.id}>{option.email}</option>
+               <option key={option.id} value={option.id} disabled={option.status === 'banned'}>
+                  {option.email}{(option.status === 'banned') ? ' (Suspendido)' : ''}
+               </option>
             ))}
          </select>
       </div>

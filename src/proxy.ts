@@ -1,11 +1,13 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
-import { hasAppAccess } from '@/lib/roles'
+import { getAccountStatus, hasAppAccess, isArtistRole } from '@/lib/roles'
 import { updateSession } from '@/lib/supabase/middleware'
 
 export default async function proxy(request: NextRequest) {
-   const { response, user } = await updateSession(request)
-   const hasAccess = hasAppAccess(user?.app_metadata.role)
+   const { response, user, userErrorCode } = await updateSession(request)
+   const status = getAccountStatus(user?.app_metadata)
+   const hasAccess = hasAppAccess(user?.app_metadata.role, status)
+   const isBanned = userErrorCode === 'user_banned' || (user !== null && isArtistRole(user.app_metadata.role) && status === 'banned')
    const isLoginRoute = request.nextUrl.pathname === '/login'
    const isPasswordSetupRoute = request.nextUrl.pathname === '/auth/set-password'
    const needsPasswordSetup = hasAccess && user?.app_metadata.password_set === false
@@ -29,7 +31,7 @@ export default async function proxy(request: NextRequest) {
    if (!hasAccess && !isLoginRoute) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
-      url.search = ''
+      url.search = isBanned ? '?error=banned' : ''
 
       return redirectWithCookies(url, response)
    }

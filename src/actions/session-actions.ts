@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 
 import { Currency, SessionStatus, TattooSessionObject } from '@/domain/TattooSession'
 import { requireArtist } from '@/lib/auth'
+import { getAccountStatus, hasAppAccess, isArtistRole } from '@/lib/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
@@ -50,6 +51,8 @@ export async function createSession(newSession: NewSession): Promise<TattooSessi
       err.name = 'forbidden'
       throw err
    }
+
+   await assertAssignableArtist(newSession.artist_id)
 
    const db = createClient(await cookies())
 
@@ -233,12 +236,16 @@ export async function updateSession(session: TattooSessionObject): Promise<Tatto
       throw err
    }
 
-   await findSessionById(String(session.id))
+   const currentSession = await findSessionById(String(session.id))
 
    if (currentArtist.app_metadata.role !== 'owner' && session.artist_id !== currentArtist.id) {
       const err = new ServerActionException('Solo podés asignar sesiones a tu propio usuario')
       err.name = 'forbidden'
       throw err
+   }
+
+   if (session.artist_id !== currentSession.artist_id) {
+      await assertAssignableArtist(session.artist_id)
    }
 
    const db = createClient(await cookies())
@@ -352,6 +359,25 @@ export async function deleteSession(id: TattooSessionObject['id']): Promise<void
    if (error) {
       const err = new ServerActionException('Error inesperado al eliminar la sesión')
       err.name = 'unexpected_error'
+      throw err
+   }
+}
+
+async function assertAssignableArtist(artistId: string): Promise<void> {
+   const admin = createAdminClient()
+   const { data, error } = await admin.auth.admin.getUserById(artistId)
+
+   if (error || !data.user || !isArtistRole(data.user.app_metadata.role)) {
+      const err = new ServerActionException('El tatuador seleccionado no es válido')
+      err.name = 'invalid_artist'
+      throw err
+   }
+
+   const status = getAccountStatus(data.user.app_metadata)
+
+   if (!hasAppAccess(data.user.app_metadata.role, status)) {
+      const err = new ServerActionException('No se puede asignar una sesión a un artista suspendido')
+      err.name = 'artist_banned'
       throw err
    }
 }

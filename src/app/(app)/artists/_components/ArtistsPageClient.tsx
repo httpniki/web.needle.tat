@@ -1,23 +1,25 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { createArtist, deleteArtist, resendArtistInvitation, updateArtist } from '@/actions/artist-actions'
+import { banArtist, createArtist, deleteArtist, resendArtistInvitation, unbanArtist, updateArtist } from '@/actions/artist-actions'
 import { useToast } from '@/app/(app)/_context/ToastContext'
 import Button from '@/components/ui/buttons/Button'
 import Artist, { type ArtistObject } from '@/domain/artist/Artist'
 
 import ArtistCard from './ArtistCard'
 import ArtistForm from './ArtistForm'
+import BanArtistModal from './BanArtistModal'
 import DeleteArtistModal from './DeleteArtistModal'
 
 interface Props {
    initialArtists: ArtistObject[]
    canManage: boolean
+   currentArtistId: string
    initialError: string
 }
 
-export default function ArtistsPageClient({ initialArtists, canManage, initialError }: Props) {
+export default function ArtistsPageClient({ initialArtists, canManage, currentArtistId, initialError }: Props) {
    const toast = useToast()
 
    const [artists, setArtists] = useState<Artist[]>(() => initialArtists.map((artist) => new Artist(artist)))
@@ -28,20 +30,32 @@ export default function ArtistsPageClient({ initialArtists, canManage, initialEr
       isOpen: false,
       artist: null
    })
-   const [artistToDelete, setArtistToDelete] = useState<Artist | null>(null)
-   const [deletingArtistId, setDeletingArtistId] = useState<string | null>(null)
+   const [deleteArtistState, setDeleteArtistState] = useState<{
+      artistId: string
+      status: 'confirming' | 'deleting'
+   } | null>(null)
    const [resendingArtistId, setResendingArtistId] = useState<string | null>(null)
+
+   const [banArtistState, setBanArtistState] = useState<{
+      artistId: string
+      status: 'confirming' | 'updating' | 'success'
+   } | null>(null)
+
+   const banSuccessTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+   useEffect(() => {
+      return () => {
+         if (banSuccessTimeoutRef.current !== null) clearTimeout(banSuccessTimeoutRef.current)
+      }
+   }, [])
 
    async function handleSaveArtist(artist: Artist) {
       const editingArtist = artistForm.artist
       let savedArtist: ArtistObject
 
       try {
-         if (editingArtist) {
-            savedArtist = await updateArtist(editingArtist.id, artist.toObject())
-         } else {
-            savedArtist = await createArtist(artist.email)
-         }
+         if (editingArtist) savedArtist = await updateArtist(editingArtist.id, artist.toObject())
+         else savedArtist = await createArtist(artist.email)
       } catch (error: unknown) {
          if (error instanceof Error && error.message) toast.add({ title: 'Error', message: error.message, type: 'error' })
          else toast.add({ title: 'Error', message: 'No se pudo guardar el artista.', type: 'error' })
@@ -91,24 +105,72 @@ export default function ArtistsPageClient({ initialArtists, canManage, initialEr
       }
    }
 
-   async function handleDeleteArtist(artist: Artist) {
-      if (deletingArtistId !== null) return
+   async function handleToggleBan(artist: Artist) {
+      if (banArtistState?.status === 'updating') return
 
-      setDeletingArtistId(artist.id)
+      const shouldUnban = artist.isBanned()
+
+      if (banSuccessTimeoutRef.current !== null) {
+         clearTimeout(banSuccessTimeoutRef.current)
+         banSuccessTimeoutRef.current = null
+      }
+
+      setBanArtistState({ artistId: artist.id, status: 'updating' })
+
+      try {
+         const updatedArtist = shouldUnban
+            ? await unbanArtist(artist.id)
+            : await banArtist(artist.id)
+
+         setArtists((current) => current.map((item) => item.id === artist.id ? new Artist(updatedArtist) : item))
+
+         toast.add({
+            title: shouldUnban ? 'Artista reactivado' : 'Artista suspendido',
+            message: shouldUnban
+               ? `${updatedArtist.email} puede volver a acceder a la aplicación.`
+               : `${updatedArtist.email} ya no tiene acceso a la aplicación.`,
+            type: 'success'
+         })
+
+         setBanArtistState({ artistId: artist.id, status: 'success' })
+
+         banSuccessTimeoutRef.current = setTimeout(() => {
+            setBanArtistState((current) => current?.artistId === artist.id && current.status === 'success' ? null : current)
+            banSuccessTimeoutRef.current = null
+         }, 5000)
+      } catch (error: unknown) {
+         if (error instanceof Error && error.message) toast.add({ title: 'Error', message: error.message, type: 'error' })
+         else toast.add({ title: 'Error', message: shouldUnban ? 'No se pudo reactivar al artista.' : 'No se pudo suspender al artista.', type: 'error' })
+
+         setBanArtistState({ artistId: artist.id, status: 'confirming' })
+      }
+   }
+
+   async function handleDeleteArtist(artist: Artist) {
+      if (deleteArtistState?.status === 'deleting') return
+
+      setDeleteArtistState({ artistId: artist.id, status: 'deleting' })
 
       try {
          await deleteArtist(artist.id)
       } catch (error: unknown) {
          if (error instanceof Error && error.message) toast.add({ title: 'Error', message: error.message, type: 'error' })
          else toast.add({ title: 'Error', message: 'No se pudo eliminar el artista.', type: 'error' })
+
+         setDeleteArtistState({ artistId: artist.id, status: 'confirming' })
          return
-      } finally {
-         setDeletingArtistId(null)
       }
 
       setArtists((current) => current.filter((item) => item.id !== artist.id))
-      setArtistToDelete(null)
+      setDeleteArtistState(null)
    }
+
+   const banModalArtist = banArtistState === null || banArtistState.status === 'success'
+      ? null
+      : artists.find((artist) => artist.id === banArtistState.artistId) ?? null
+   const deleteModalArtist = deleteArtistState === null
+      ? null
+      : artists.find((artist) => artist.id === deleteArtistState.artistId) ?? null
 
    return (
       <main className='flex w-full flex-col gap-4 p-4 md:px-8'>
@@ -163,11 +225,15 @@ export default function ArtistsPageClient({ initialArtists, canManage, initialEr
                      <ArtistCard
                         artist={artist}
                         canManage={canManage}
-                        isDeleting={deletingArtistId === artist.id}
+                        canToggleBan={canManage && artist.id !== currentArtistId && (artist.isBanned() === true || artist.role === 'artist')}
+                        isDeleting={deleteArtistState?.artistId === artist.id && deleteArtistState.status === 'deleting'}
                         isResending={resendingArtistId === artist.id}
+                        isUpdatingBan={banArtistState?.artistId === artist.id && banArtistState.status === 'updating'}
+                        showBanSuccess={banArtistState?.artistId === artist.id && banArtistState.status === 'success'}
                         onEdit={() => setArtistForm({ isOpen: true, artist })}
-                        onDelete={() => setArtistToDelete(artist)}
+                        onDelete={() => setDeleteArtistState({ artistId: artist.id, status: 'confirming' })}
                         onResend={() => handleResendInvitation(artist)}
+                        onToggleBan={() => setBanArtistState({ artistId: artist.id, status: 'confirming' })}
                      />
                   </li>
                )}
@@ -183,17 +249,27 @@ export default function ArtistsPageClient({ initialArtists, canManage, initialEr
             />
          }
 
-         {(artistToDelete !== null) &&
-            <DeleteArtistModal
-               artist={artistToDelete}
-               isDeleting={deletingArtistId === artistToDelete.id}
-               onConfirm={() => handleDeleteArtist(artistToDelete)}
+         {(banModalArtist !== null) &&
+            <BanArtistModal
+               artist={banModalArtist}
+               isProcessing={banArtistState?.status === 'updating'}
+               onConfirm={() => handleToggleBan(banModalArtist)}
                onClose={() => {
-                  if (deletingArtistId === null) setArtistToDelete(null)
+                  if (banArtistState?.status !== 'updating') setBanArtistState(null)
                }}
             />
          }
 
+         {(deleteModalArtist !== null) &&
+            <DeleteArtistModal
+               artist={deleteModalArtist}
+               isDeleting={deleteArtistState?.status === 'deleting'}
+               onConfirm={() => handleDeleteArtist(deleteModalArtist)}
+               onClose={() => {
+                  if (deleteArtistState?.status !== 'deleting') setDeleteArtistState(null)
+               }}
+            />
+         }
       </main>
    )
 }

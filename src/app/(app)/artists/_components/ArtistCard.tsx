@@ -6,15 +6,19 @@ import Artist from '@/domain/artist/Artist'
 interface Props {
    artist: Artist
    canManage: boolean
+   canToggleBan: boolean
    isDeleting: boolean
    isResending: boolean
+   isUpdatingBan: boolean
+   showBanSuccess: boolean
    onEdit: () => void
    onDelete: () => void
    onResend: () => void
+   onToggleBan: () => void
 }
 
-export default function ArtistCard({ artist, canManage, isDeleting, isResending, onEdit, onDelete, onResend }: Props) {
-   const isBusy = isDeleting || isResending
+export default function ArtistCard({ artist, canManage, canToggleBan, isDeleting, isResending, isUpdatingBan, showBanSuccess, onEdit, onDelete, onResend, onToggleBan }: Props) {
+   const isBusy = isDeleting || isResending || isUpdatingBan
 
    return (
       <article className='flex size-full items-center justify-between gap-4 rounded-md border border-gray-primary bg-black-secondary p-4 shadow-lg transition-opacity hover:opacity-80'>
@@ -35,7 +39,7 @@ export default function ArtistCard({ artist, canManage, isDeleting, isResending,
 
                {(canManage === true) &&
                   <div className='flex shrink-0 items-center gap-1.5'>
-                     {(artist.role === 'artist' && artist.isInvitationAccepted() === false) &&
+                     {(artist.role === 'artist' && artist.isInvitationAccepted() === false && artist.isBanned() === false) &&
                         <button
                            type='button'
                            aria-label={`Reenviar invitación a ${artist.email}`}
@@ -64,6 +68,31 @@ export default function ArtistCard({ artist, canManage, isDeleting, isResending,
                         </svg>
                      </button>
 
+                     {(canToggleBan === true) &&
+                        <button
+                           type='button'
+                           aria-label={artist.isBanned() ? `Reactivar ${artist.email}` : `Suspender ${artist.email}`}
+                           disabled={isBusy}
+                           className={`flex size-7 cursor-pointer items-center justify-center rounded-md border border-gray-primary bg-black-primary transition-all hover:opacity-85 disabled:cursor-default disabled:opacity-40 ${(showBanSuccess || artist.isBanned()) ? 'text-green-500' : 'text-orange-500'}`}
+                           onClick={onToggleBan}
+                        >
+                           {isUpdatingBan
+                              ? <Loader size='14px' />
+                              : (showBanSuccess === true)
+                                 ? <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className='size-4'>
+                                    <path strokeLinecap='round' strokeLinejoin='round' d='M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' />
+                                 </svg>
+                                 : (artist.isBanned() === true)
+                                    ? <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className='size-4'>
+                                       <path strokeLinecap='round' strokeLinejoin='round' d='M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3' />
+                                    </svg>
+                                    : <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke='currentColor' className='size-4'>
+                                       <path strokeLinecap='round' strokeLinejoin='round' d='M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636' />
+                                    </svg>
+                           }
+                        </button>
+                     }
+
                      <button
                         type='button'
                         aria-label={`Eliminar ${artist.email}`}
@@ -82,12 +111,18 @@ export default function ArtistCard({ artist, canManage, isDeleting, isResending,
                }
             </section>
 
-            <section>
+            <section className='flex flex-wrap items-center gap-2'>
                <span className={`w-fit rounded-sm border px-2 py-1.5 text-xs font-bold tracking-wide uppercase ${artist.isOwner() ? 'border-gray-primary text-white/80' : 'border-gray-primary text-gray-300'}`}>
                   {artist.role}
                </span>
 
-               {(!artist.isInvitationAccepted()) &&
+               {(artist.isBanned() === true) &&
+                  <span className='w-fit rounded-sm border border-red-500 px-2 py-1 text-xs font-bold tracking-wide text-red-500 uppercase'>
+                     Suspendido
+                  </span>
+               }
+
+               {(artist.isBanned() === false && artist.isInvitationAccepted() === false) &&
                   <span className={'w-fit rounded-sm px-2 py-1 text-sm tracking-wide text-nowrap text-white/80'}>
                      Invitacion pendiente
                   </span>

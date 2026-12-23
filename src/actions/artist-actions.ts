@@ -3,15 +3,9 @@
 import type { User } from '@supabase/supabase-js'
 import { headers } from 'next/headers'
 
-import type {
-   ArtistInvitationStatus,
-   ArtistObject,
-   ArtistOption,
-   ArtistProfileObject,
-   ArtistProfileProjectObject
-} from '@/domain/artist/Artist'
+import type { ArtistInvitationStatus, ArtistObject, ArtistOption, ArtistProfileObject, ArtistProfileProjectObject } from '@/domain/artist/Artist'
 import { requireArtist } from '@/lib/auth'
-import { hasAppAccess, isArtistRole } from '@/lib/roles'
+import { getAccountStatus, isArtistRole } from '@/lib/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 import ActionException from '../utils/exceptions/action-exception'
@@ -23,7 +17,7 @@ export async function getArtists(): Promise<ArtistObject[]> {
    const users = await listAllUsers(admin)
 
    return users
-      .filter((user) => user.email && hasAppAccess(user.app_metadata.role))
+      .filter((user) => user.email && isArtistRole(user.app_metadata.role))
       .map(toArtistObject)
       .sort((a, b) => a.email.localeCompare(b.email))
 }
@@ -35,7 +29,8 @@ export async function getArtistOptions(): Promise<ArtistOption[]> {
    const currentOption: ArtistOption = {
       id: currentArtist.id,
       email: currentArtist.email ?? '',
-      role: currentRole
+      role: currentRole,
+      status: getAccountStatus(currentArtist.app_metadata)
    }
 
    if (currentArtist.app_metadata.role !== 'owner') return [currentOption]
@@ -44,11 +39,12 @@ export async function getArtistOptions(): Promise<ArtistOption[]> {
    const users = await listAllUsers(admin)
 
    return users
-      .filter((user) => user.email && hasAppAccess(user.app_metadata.role))
+      .filter((user) => user.email && isArtistRole(user.app_metadata.role))
       .map((user) => ({
          id: user.id,
          email: user.email ?? '',
-         role: isArtistRole(user.app_metadata.role) ? user.app_metadata.role : 'artist'
+         role: isArtistRole(user.app_metadata.role) ? user.app_metadata.role : 'artist',
+         status: getAccountStatus(user.app_metadata)
       }))
       .sort((a, b) => {
          if (a.id === currentArtist.id) return -1
@@ -88,7 +84,7 @@ export async function getPublicArtistProfile(id: string): Promise<ArtistProfileO
    const admin = createAdminClient()
    const { data: userData, error: userError } = await admin.auth.admin.getUserById(artistId)
 
-   if (userError || !userData.user || !hasAppAccess(userData.user.app_metadata.role) || !userData.user.email) {
+   if (userError || !userData.user || !isArtistRole(userData.user.app_metadata.role) || !userData.user.email) {
       const err = new ActionException('Artista no encontrado')
       err.name = 'artist_not_found'
       err.data = { id: artistId }
@@ -153,6 +149,7 @@ export async function getPublicArtistProfile(id: string): Promise<ArtistProfileO
       email: artist.email,
       role: artist.role,
       invitationStatus: artist.invitationStatus,
+      status: artist.status,
       projects,
       projectsCount: projects.length,
       completedSessionsCount: sessions.filter((session) => session.status === 'SUCCESS' && session.canceled === false).length,
@@ -185,7 +182,8 @@ export async function createArtist(email: string): Promise<ArtistObject> {
       app_metadata: {
          ...data.user.app_metadata,
          role: 'artist',
-         password_set: false
+         password_set: false,
+         account_status: 'active'
       }
    })
 
@@ -216,6 +214,13 @@ export async function resendArtistInvitation(id: string): Promise<ArtistObject> 
    if (isInvitationAccepted(currentData.user)) {
       const err = new ActionException('La invitación ya fue aceptada')
       err.name = 'artist_invitation_already_accepted'
+      err.data = { id }
+      throw err
+   }
+
+   if (getAccountStatus(currentData.user.app_metadata) === 'banned') {
+      const err = new ActionException('No se puede reenviar una invitación a un artista suspendido')
+      err.name = 'artist_banned'
       err.data = { id }
       throw err
    }
@@ -254,7 +259,8 @@ export async function resendArtistInvitation(id: string): Promise<ArtistObject> 
       app_metadata: {
          ...data.user.app_metadata,
          role,
-         password_set: false
+         password_set: false,
+         account_status: 'active'
       }
    })
 
@@ -305,6 +311,80 @@ export async function updateArtist(id: string, body: ArtistObject): Promise<Arti
       err.name = error?.code === 'email_exists' || error?.code === 'user_already_exists'
          ? 'artist_email_exists'
          : 'unexpected_error'
+      throw err
+   }
+
+   return toArtistObject(data.user)
+}
+
+export async function banArtist(id: string): Promise<ArtistObject> {
+   const currentArtist = await requireOwner()
+
+   if (id === currentArtist.id) {
+      const err = new ActionException('No podés suspender tu propia cuenta')
+      err.name = 'cannot_ban_self'
+      err.data = { id }
+      throw err
+   }
+
+   const admin = createAdminClient()
+   const { data: currentData, error: currentError } = await admin.auth.admin.getUserById(id)
+
+   if (currentError || !currentData.user || !isArtistRole(currentData.user.app_metadata.role)) {
+      const err = new ActionException('Artista no encontrado')
+      err.name = 'artist_not_found'
+      err.data = { id }
+      throw err
+   }
+
+   if (currentData.user.app_metadata.role === 'owner') {
+      const err = new ActionException('No se puede suspender al propietario de la aplicacion')
+      err.name = 'cannot_ban_owner'
+      err.data = { id }
+      throw err
+   }
+
+   const { data, error } = await admin.auth.admin.updateUserById(id, {
+      app_metadata: {
+         ...currentData.user.app_metadata,
+         account_status: 'banned'
+      }
+   })
+
+   if (error || !data.user) {
+      const err = new ActionException('Error inesperado al suspender al artista')
+      err.name = 'unexpected_error'
+      err.data = { id }
+      throw err
+   }
+
+   return toArtistObject(data.user)
+}
+
+export async function unbanArtist(id: string): Promise<ArtistObject> {
+   await requireOwner()
+
+   const admin = createAdminClient()
+   const { data: currentData, error: currentError } = await admin.auth.admin.getUserById(id)
+
+   if (currentError || !currentData.user || !isArtistRole(currentData.user.app_metadata.role)) {
+      const err = new ActionException('Artista no encontrado')
+      err.name = 'artist_not_found'
+      err.data = { id }
+      throw err
+   }
+
+   const { data, error } = await admin.auth.admin.updateUserById(id, {
+      app_metadata: {
+         ...currentData.user.app_metadata,
+         account_status: 'active'
+      }
+   })
+
+   if (error || !data.user) {
+      const err = new ActionException('Error inesperado al reactivar al artista')
+      err.name = 'unexpected_error'
+      err.data = { id }
       throw err
    }
 
@@ -413,6 +493,7 @@ function toArtistObject(user: User): ArtistObject {
       id: user.id,
       email: user.email ?? '',
       role: isArtistRole(user.app_metadata.role) ? user.app_metadata.role : 'artist',
-      invitationStatus: getInvitationStatus(user)
+      invitationStatus: getInvitationStatus(user),
+      status: getAccountStatus(user.app_metadata)
    }
 }

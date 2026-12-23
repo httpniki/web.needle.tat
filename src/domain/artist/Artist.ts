@@ -2,16 +2,19 @@ import DomainException from '@/utils/exceptions/domain-exception'
 
 export type ArtistRole = 'artist' | 'owner'
 export type ArtistInvitationStatus = 'pending' | 'accepted'
+export type ArtistAccountStatus = 'active' | 'banned'
 
 export interface IArtist {
    id: string
    email: string
    role: ArtistRole
    invitationStatus: ArtistInvitationStatus
+   status: ArtistAccountStatus
    clone(): Artist
    toObject(): ArtistObject
    isOwner(): boolean
    isInvitationAccepted(): boolean
+   isBanned(): boolean
 }
 
 export interface ArtistObject {
@@ -19,12 +22,14 @@ export interface ArtistObject {
    email: string
    role: ArtistRole
    invitationStatus: ArtistInvitationStatus
+   status: ArtistAccountStatus
 }
 
 export interface ArtistOption {
    id: string
    email: string
    role: ArtistRole
+   status: ArtistAccountStatus
 }
 
 export interface ArtistProfileProjectObject {
@@ -42,6 +47,7 @@ export interface ArtistProfileObject {
    email: string
    role: ArtistRole
    invitationStatus: ArtistInvitationStatus
+   status: ArtistAccountStatus
    projects: ArtistProfileProjectObject[]
    projectsCount: number
    completedSessionsCount: number
@@ -53,6 +59,7 @@ interface ArtistConstructor {
    email: string
    role: ArtistRole
    invitationStatus?: ArtistInvitationStatus
+   status?: ArtistAccountStatus
 }
 
 export default class Artist implements IArtist {
@@ -60,6 +67,7 @@ export default class Artist implements IArtist {
    private _email = ''
    private _role: ArtistRole = 'artist'
    private _invitationStatus: ArtistInvitationStatus = 'accepted'
+   private _status: ArtistAccountStatus = 'active'
 
    constructor(props?: ArtistConstructor) {
       if (!props) return
@@ -68,6 +76,7 @@ export default class Artist implements IArtist {
       this.email = props.email
       this.role = props.role
       if (props.invitationStatus !== undefined) this.invitationStatus = props.invitationStatus
+      if (props.status !== undefined) this.status = props.status
    }
 
    public get id(): string { return this._id; }
@@ -107,6 +116,15 @@ export default class Artist implements IArtist {
       this._invitationStatus = value
    }
 
+   public get status(): ArtistAccountStatus { return this._status; }
+   public set status(value: ArtistAccountStatus) {
+      if (value !== 'active' && value !== 'banned') {
+         throw new DomainException('status', 'El estado de la cuenta no es válido')
+      }
+
+      this._status = value
+   }
+
    public isOwner(): boolean {
       return this._role === 'owner'
    }
@@ -115,12 +133,17 @@ export default class Artist implements IArtist {
       return this._invitationStatus === 'accepted'
    }
 
+   public isBanned(): boolean {
+      return this._status === 'banned'
+   }
+
    public clone(): Artist {
       return new Artist({
          id: this._id,
          email: this._email,
          role: this._role,
-         invitationStatus: this._invitationStatus
+         invitationStatus: this._invitationStatus,
+         status: this._status
       })
    }
 
@@ -129,7 +152,8 @@ export default class Artist implements IArtist {
          id: this._id,
          email: this._email,
          role: this._role,
-         invitationStatus: this._invitationStatus
+         invitationStatus: this._invitationStatus,
+         status: this._status
       }
    }
 }

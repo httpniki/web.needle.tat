@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 
+import { getAccountStatus } from '@/lib/roles'
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
@@ -26,14 +28,17 @@ export const updateSession = async (request: NextRequest) => {
       },
    )
 
-   const { data: { user: authenticatedUser } } = await supabase.auth.getUser()
+   const { data: { user: authenticatedUser }, error: userError } = await supabase.auth.getUser()
 
    let user = authenticatedUser
 
    if (user) {
       const { data: { session } } = await supabase.auth.getSession()
 
-      if (session?.user.app_metadata.role !== user.app_metadata.role) {
+      if (
+         session?.user.app_metadata.role !== user.app_metadata.role
+         || getAccountStatus(session?.user.app_metadata) !== getAccountStatus(user.app_metadata)
+      ) {
          const { data: refreshed, error } = await supabase.auth.refreshSession()
 
          if (error === null && refreshed.user) {
@@ -42,5 +47,5 @@ export const updateSession = async (request: NextRequest) => {
       }
    }
 
-   return { response: supabaseResponse, user }
+   return { response: supabaseResponse, user, userErrorCode: userError?.code ?? null }
 }

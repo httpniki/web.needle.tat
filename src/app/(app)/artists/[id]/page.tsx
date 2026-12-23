@@ -46,9 +46,17 @@ export default async function ArtistProfilePage({ params }: Props) {
                               {profile.role}
                            </span>
 
-                           <span className='w-fit rounded-sm border border-gray-primary px-2 py-1 text-xs tracking-wide text-white/60'>
-                              {(profile.invitationStatus === 'accepted') ? 'Invitación aceptada' : 'Invitación pendiente'}
-                           </span>
+                           {(profile.invitationStatus === 'pending') &&
+                              <span className='w-fit rounded-sm border border-gray-primary px-2 py-1 text-xs tracking-wide text-white/60'>
+                                 Invitación pendiente
+                              </span>
+                           }
+
+                           {(profile.status === 'banned') &&
+                              <span className='w-fit rounded-sm border border-red-500/40 px-2 py-1 text-xs font-bold tracking-wide text-red-400 uppercase'>
+                                 Suspendido
+                              </span>
+                           }
                         </div>
                      </div>
 

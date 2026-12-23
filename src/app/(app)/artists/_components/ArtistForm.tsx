@@ -43,7 +43,8 @@ export default function ArtistForm({ artist, onSubmit, onClose }: Props) {
             id: artist?.id,
             email: formState.email,
             role: formState.role,
-            invitationStatus: artist?.invitationStatus
+            invitationStatus: artist?.invitationStatus,
+            status: artist?.status
          })
       } catch (error: unknown) {
          const message = error instanceof Error && error.message

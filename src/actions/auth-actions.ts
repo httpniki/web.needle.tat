@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { requireArtist } from '@/lib/auth'
-import { hasAppAccess } from '@/lib/roles'
+import { getAccountStatus, hasAppAccess, isArtistRole } from '@/lib/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
@@ -33,11 +33,22 @@ export async function login(_previousState: LoginState, formData: FormData): Pro
    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
    if (error || !data.user) {
+      if (error?.code === 'user_banned' || error?.message.toLowerCase().includes('banned') === true) {
+         return { error: 'Tu cuenta está suspendida y no tiene acceso a la aplicación.' }
+      }
+
       return { error: 'Email o contraseña incorrectos.' }
    }
 
-   if (!hasAppAccess(data.user.app_metadata.role)) {
+   const status = getAccountStatus(data.user.app_metadata)
+
+   if (!hasAppAccess(data.user.app_metadata.role, status)) {
       await supabase.auth.signOut()
+
+      if (isArtistRole(data.user.app_metadata.role) && status === 'banned') {
+         return { error: 'Tu cuenta está suspendida y no tiene acceso a la aplicación.' }
+      }
+
       return { error: 'Esta cuenta no tiene acceso a la aplicación.' }
    }
 
